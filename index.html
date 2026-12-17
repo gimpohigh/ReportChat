@@ -4468,9 +4468,9 @@ function textNode(tag,className,text){const node=document.createElement(tag);if(
 function friendly(error){return sdk ? sdk.error(error) : '서비스 연결에 실패했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.';}
 function releaseImages(){if(sdk?.releaseImages)sdk.releaseImages($('messages'));}
 function clearPreview(){previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls=[];files=[];$('images').value='';$('previews').replaceChildren();$('previews').hidden=true;}
-let private126=false,poll126=null,roster126=null,chatVersion126=0,loadingStaff126=0;
+let watchInbox126=null,private126=false,poll126=null,roster126=null,chatVersion126=0,loadingStaff126=0;
 function stopRoom(){clearInterval(poll126);poll126=null;private126=false;globalThis.InquiryPreview?.close();roomEpoch++;renderEpoch++;if(contactRef)contactRef.off();contactRef=null;if(messageQuery)messageQuery.off();messageQuery=null;chatScroll.reset();roomLoaded=false;messages.clear();liveKeys.clear();releaseImages();$('messages').replaceChildren();currentUid=null;hasOlder=false;loadingOlder=false;pending=null;clearPreview();$('reply').value='';$('messages').hidden=true;$('messageViewport').hidden=true;$('composer').hidden=true;$('roomEmpty').hidden=false;$('deleteRoom').disabled=true;$('roomTitle').textContent='문의를 선택해 주세요';$('roomAccount').textContent='';SystemGuides.write($('roomStatus'),'');SystemGuides.write($('sendError'),'');$('workspace').classList.remove('room-open');}
-function stopAll(){++chatVersion126;clearInterval(roster126);helpRooms124={};clearInterval(helpRefresh124);window.StudioAdmin?.stop();Campus123.clear();stopRoom();if(roleRef)roleRef.off();roleRef=null;fullAdmin=false;if(roomRef)roomRef.off();if(connectionRef)connectionRef.off();roomRef=null;connectionRef=null;rooms={};liveRoomKeys.clear();moreRooms=false;loadingRooms=false;$('roomList').replaceChildren();}
+function stopAll(){watchInbox126=null;++chatVersion126;clearInterval(roster126);helpRooms124={};clearInterval(helpRefresh124);window.StudioAdmin?.stop();Campus123.clear();stopRoom();if(roleRef)roleRef.off();roleRef=null;fullAdmin=false;if(roomRef)roomRef.off();if(connectionRef)connectionRef.off();roomRef=null;connectionRef=null;rooms={};liveRoomKeys.clear();moreRooms=false;loadingRooms=false;$('roomList').replaceChildren();}
 let endChatWait120=null;function setBusy(){if((sending||deleting)&&!endChatWait120)endChatWait120=StudioBusy120.begin();if(!sending&&!deleting&&endChatWait120){endChatWait120();endChatWait120=null;}const locked=sending||deleting,attach=canAttachImages();CourseFeedback.gate($('send'),locked,sending?CourseFeedback.sendingText:'대화를 삭제하고 있어 답변을 보낼 수 없습니다.');CourseFeedback.sending($('send'),sending);$('reply').readOnly=deleting;$('images').disabled=locked||!attach;$('deleteRoom').disabled=locked||!currentUid||!fullAdmin||private126||Campus123.teacher;document.querySelector('.attach').setAttribute('aria-disabled',String(locked||!attach));document.querySelector('.attach').style.opacity=attach?'':'0.45';CourseFeedback.gate(document.querySelector('.attach'),locked||!attach,sending?CourseFeedback.sendingText:deleting?'대화를 삭제하고 있어 파일을 첨부할 수 없습니다.':'이 계정에는 첨부파일 전송 권한이 없습니다.');}
 function studentDisplayName(name){const value=String(name||'익명 문의');return /^\d{1,2}반\s+\d{1,2}번\s+/.test(value)?'1학년 '+value:value;}
 function canAttachImages(){return Boolean(sdk?.canAttachImages?.()??(fullAdmin||Campus123.teacher));}
@@ -4509,6 +4509,8 @@ async function fetchRoster126(version){
 }
 window.addEventListener('staff-chat-close',()=>{
  ++chatVersion126;clearInterval(roster126);clearInterval(helpRefresh124);
+ if(roomRef){roomRef.off();roomRef=null;}
+ if(connectionRef){connectionRef.off();connectionRef=null;}
  if(Campus123.teacher||private126){stopRoom();$('roomSearch').value='';if(Campus123.teacher){rooms={};$('roomList').replaceChildren();}}
 });
 window.addEventListener('admin-chat-open',()=>{
@@ -4525,7 +4527,7 @@ window.addEventListener('admin-chat-open',()=>{
   $('roomList').replaceChildren();SystemGuides.write($('listStatus'),'학생 목록을 불러오는 중입니다.');
   fetchRoster126(version);roster126=setInterval(()=>fetchRoster126(version),60000+Math.random()*4000);
  }else{
-  refreshHelp124();helpRefresh124=setInterval(refreshHelp124,30000);
+  watchInbox126?.(version);refreshHelp124();helpRefresh124=setInterval(refreshHelp124,30000);
   if(private126)readRoom126();
  }
 });
@@ -4557,8 +4559,7 @@ async function readRoom126(){
 }
 function renderRooms(){const term=$('roomSearch').value.trim().toLocaleLowerCase('ko');const list=[...Object.entries(rooms),...Object.entries(helpRooms124).map(([id,r])=>[id,{...r,privateHelp124:true}])].filter(([,room])=>room&&room.deleted!==true&&String(room.name||'익명 문의').toLocaleLowerCase('ko').includes(term)).sort((a,b)=>(Number(b[1].updatedAt)||0)-(Number(a[1].updatedAt)||0));const fragment=document.createDocumentFragment();list.forEach(([uid,room])=>{const button=textNode('button','user-item'+(!!room.privateHelp124===private126&&uid===currentUid?' active':''),'');button.type='button';button.append(textNode('span','user-name',room.name||'익명 문의'),textNode('span','user-preview',room.lastText||({image:'(사진)',video:'(동영상)',file:'(파일)'}[room.lastMediaType]||(Campus123.teacher?'대화 시작하기':'(새 문의)'))));button.addEventListener('click',()=>{
  openRoom(uid,!!room.privateHelp124);
-});fragment.append(button);});if(!list.length)fragment.append(textNode('p','list-empty',term?'불러온 문의 중 검색 결과가 없습니다.':Campus123.teacher?'이 반에 등록된 학생이 없습니다.':'아직 접수된 문의가 없습니다.'));if(moreRooms){const button=textNode('button','user-item',loadingRooms?'불러오는 중…':'이전 문의 더 불러오기');button.type='button';button.disabled=loadingRooms;button.addEventListener('click',loadOlderRooms);fragment.append(button);}$('roomList').replaceChildren(fragment);}
-async function loadOlderRooms(){if(loadingRooms||!moreRooms)return;const entries=Object.entries(rooms).sort((a,b)=>(Number(a[1].updatedAt)||0)-(Number(b[1].updatedAt)||0)||a[0].localeCompare(b[0])),oldest=entries[0],epoch=authEpoch;if(!oldest)return;loadingRooms=true;renderRooms();try{const snapshot=await sdk.db.ref('v2/rooms').orderByChild('updatedAt').endAt(Number(oldest[1].updatedAt)||0,oldest[0]).limitToLast(201).once('value');if(epoch!==authEpoch)return;const items=Object.entries(snapshot.val()||{}).filter(([uid])=>uid!==oldest[0]);items.forEach(([uid,room])=>rooms[uid]=room);moreRooms=items.length===200;}catch(error){if(epoch===authEpoch)SystemGuides.write($('listStatus'),friendly(error),true);}finally{if(epoch===authEpoch){loadingRooms=false;renderRooms();}}}
+});fragment.append(button);});if(!list.length)fragment.append(textNode('p','list-empty',term?'불러온 문의 중 검색 결과가 없습니다.':Campus123.teacher?'이 반에 등록된 학생이 없습니다.':'아직 접수된 문의가 없습니다.'));$('roomList').replaceChildren(fragment);}
 function formatDate(ts){return new Intl.DateTimeFormat('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(new Date(ts));}
 function formatTime(ts){return new Intl.DateTimeFormat('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(ts));}
 function dateSeparator(label){
@@ -4658,36 +4659,48 @@ async function authChanged(user){
    roleRef=sdk.db.ref(rolePath);
    roleRef.on('value',snapshot=>{if(epoch===authEpoch&&snapshot.val()!==true)authChanged(user);},()=>{if(epoch===authEpoch)authChanged(user);});
   }
-  function legacyRooms(){  // Firebase streams changed children into its local cache. Listing the inquiry tree
-  // discovers new rooms immediately while Functions is unavailable.
-  if(roomRef)roomRef.off();roomRef=sdk.db.ref('v2/inquiries');
-  roomRef.on('value',snap=>{
-   if(epoch!==authEpoch)return;
-   const nextRooms={};
-   snap.forEach(roomSnapshot=>{
-    let last=null,lastUser=null;const entries=[];
-    roomSnapshot.forEach(messageSnapshot=>{
-     const message=messageSnapshot.val();
-     if(!message||typeof message!=='object')return;
-     entries.push([messageSnapshot.key,message]);
+  watchInbox126=version=>{
+   if(epoch!==authEpoch||Campus123.staff?.role!=='admin')return;
+   const db=sdk.directoryDB125||sdk.db;
+   const alive=()=>version===chatVersion126&&epoch===authEpoch&&!$('workspace').hidden;
+   if(roomRef)roomRef.off();
+   if(connectionRef)connectionRef.off();
+   roomRef=db.ref('v2/inquiries');connectionRef=db.ref('.info/connected');
+   let queued=false,loaded=false;
+   const nextRooms=Object.create(null);
+   const fail=error=>{if(alive())SystemGuides.write($('listStatus'),friendly(error),true);};
+   const paint=()=>{
+    if(!loaded||queued)return;
+    queued=true;requestAnimationFrame(()=>{
+     queued=false;if(!alive())return;
+     rooms=nextRooms;moreRooms=false;
+     if(!private126&&currentUid&&rooms[currentUid])$('roomTitle').textContent=rooms[currentUid].name;
+     if(!private126&&currentUid&&!rooms[currentUid])stopRoom();
+     renderRooms();
+     SystemGuides.write($('listStatus'),'문의 '+Object.keys(rooms).length+'개 · 실시간 갱신 중');
     });
-    ChatOrder.sorted(entries).forEach(([,message])=>{last=message;if(message.role==='user')lastUser=message;});
-    if(!last||!lastUser&&!entries.some(([,v])=>v.role==='teacher'))return;
-    nextRooms[roomSnapshot.key]={name:studentDisplayName(lastUser?.senderName),lastText:last.text?.trim()?last.text.slice(0,300):CourseMedia119.summary(last.images),updatedAt:Number(last.timestamp)||0};
-   });
-   rooms=nextRooms;moreRooms=false;
-   if(!private126&&currentUid&&rooms[currentUid])$('roomTitle').textContent=rooms[currentUid].name;
-   if(!private126&&currentUid&&!rooms[currentUid])stopRoom();
-   renderRooms();
-   SystemGuides.write($('listStatus'),'문의 '+Object.keys(rooms).length+'개 · 실시간 갱신 중');
-  },error=>{if(epoch===authEpoch)SystemGuides.write($('listStatus'),friendly(error),true);});
-  }
-  roomRef=sdk.db.ref('v2/rooms').orderByChild('updatedAt').limitToLast(200);
-  roomRef.on('value',snap=>{if(epoch!==authEpoch)return;const visible=snap.val()||{},keys=new Set(Object.keys(visible));for(const k of liveRoomKeys)if(!keys.has(k))delete rooms[k];
-   liveRoomKeys=keys;Object.assign(rooms,visible);moreRooms=keys.size===200;
-   if(!private126&&currentUid&&rooms[currentUid])$('roomTitle').textContent=rooms[currentUid].name;if(!private126&&currentUid&&!rooms[currentUid])stopRoom();renderRooms();SystemGuides.write($('listStatus'),'문의 '+Object.keys(rooms).length+'개 · 실시간 갱신 중');
-  },()=>{if(epoch===authEpoch)legacyRooms();});
-  connectionRef=sdk.db.ref('.info/connected');connectionRef.on('value',snap=>{if(epoch!==authEpoch)return;SystemGuides.write($('listStatus'),snap.val()?'서버 연결됨 · 최근 문의를 실시간으로 확인합니다.':'서버 연결이 끊겼습니다. 연결이 복구되면 자동 갱신됩니다.');});
+   };
+   const update=snap=>{
+    if(!alive())return;
+    const uid=snap.key,items=ChatOrder.sorted(Object.entries(snap.val()||{}).filter(([,m])=>m&&typeof m==='object'));
+    const last=items[items.length-1]?.[1],student=items.filter(([,m])=>m.role==='user').pop()?.[1];
+    if(!last||!student&&!items.some(([,m])=>m.role==='teacher'))delete nextRooms[uid];
+    else{
+     const old=nextRooms[uid],room={name:studentDisplayName(student?.senderName||old?.name),lastText:last.text?.trim()?last.text.slice(0,300):CourseMedia119.summary(last.images),updatedAt:Number(last.timestamp)||0};
+     nextRooms[uid]=room;
+     if(!student&&!old?.name)db.ref('v2/profiles/'+uid).once('value').then(s=>{
+      if(!alive()||nextRooms[uid]!==room)return;
+      const p=s.val();
+      if(p?.name){room.name=p.grade+'학년 '+p.classNum+'반 '+p.studentNum+'번 '+p.name;paint();}
+     }).catch(()=>{});
+    }
+    paint();
+   };
+   roomRef.on('child_added',update,fail);roomRef.on('child_changed',update,fail);
+   roomRef.on('child_removed',s=>{if(alive()){delete nextRooms[s.key];paint();}},fail);
+   roomRef.once('value').then(()=>{if(alive()){loaded=true;paint();}},fail);
+   connectionRef.on('value',s=>{if(alive()&&!s.val())SystemGuides.write($('listStatus'),'서버 연결을 확인하고 있습니다.');},fail);
+  };
  }catch(error){if(epoch===authEpoch){SystemGuides.write($('loginError'),friendly(error),true);$('gateLogout').hidden=user.isAnonymous;if(user.isAnonymous){SystemGuides.write($('gateInfo'),'관리자 또는 선생님 계정으로 로그인해 주세요.');$('loginForm').hidden=false;$('googleLogin').hidden=false;}}}
 }
 if(!sdk||sdk.offline){SystemGuides.write($('gateInfo'),'관리자 기능은 서버 연결이 필요합니다. 인터넷 연결과 Firebase 설정을 확인하고 새로고침해 주세요.');return;}
