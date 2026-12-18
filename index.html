@@ -375,7 +375,7 @@ const SystemGuides = (() => {
 ["6e9990bbbc472db4c6b81147","고정 과목과 학기별 선택 개수를 동시에 만족할 수 없습니다.",3,"고정한 과목을 유지하면 학기별 선택 개수를 맞출 수 없는 구성으로 추천을 요청할 때"],
 ["ce276fc870f2c8391a0d1594","고정 과목을 유지하면 {선택 조건 위반 사유}",3,"고정한 과목이 선택 조건과 충돌해 구체적인 사유를 덧붙여 추천을 거절할 때"],
 ["44b40800ed4370c3fc2debd1","고정 과목을 유지하면서 모든 이수 조건을 만족하는 구성이 없습니다.",3,"고정 과목을 유지하는 조합 중 필수 이수 조건을 모두 만족하는 구성이 없을 때"],
-["1705be03879caad883cb3fff","고정 핀을 해제했습니다.",3,"AI 추천에서 고정한 선택과목을 초기화했을 때"],
+["1705be03879caad883cb3fff","고정 핀을 해제했습니다.",3,"수강연습에서 고정한 선택과목을 초기화했을 때"],
 ["16799216d0aad4d909774473","공지 ID가 중복되었습니다.",4,"편집할 공지 목록에 같은 공지 ID가 두 번 들어 있을 때"],
 ["efb7b5820aedf96ea444c7a8","공지 색상 형식을 확인해 주세요.",4,"공지의 요소별 색상 설정 자료를 검증할 수 없을 때"],
 ["17b60cdd0bd291791cbb7868","공지 오브젝트 ID가 중복되었습니다.",4,"한 공지 안에서 추가한 오브젝트의 ID가 서로 중복될 때"],
@@ -602,7 +602,7 @@ const SystemGuides = (() => {
 ["2bcc015ddb798d9c060280c9","지원하지 않는 편집 자료입니다.",4,"관리자가 지원하지 않는 종류의 편집 자료를 열려고 할 때"],
 ["17618549568272b60bb574b3","지원하지 않는 화면 구간입니다.",4,"스타일의 화면 구간이 전체·휴대폰·태블릿·컴퓨터 구분과 맞지 않을 때"],
 ["4ba57ef17ae728654d3376cb","지정된 과목은 취소할 수 없습니다.",7,"학교에서 지정한 과목을 선택 목록에서 빼려고 할 때"],
-["4f692ef75b0c020abade1842","직접 고정한 과목입니다. 이 과목의 핀을 먼저 해제하면 선택을 취소할 수 있습니다.",3,"AI 추천에서 직접 고정한 과목의 고정 핀을 유지한 채 선택을 취소하려고 할 때"],
+["4f692ef75b0c020abade1842","직접 고정한 과목입니다. 이 과목의 핀을 먼저 해제하면 선택을 취소할 수 있습니다.",3,"수강연습에서 직접 고정한 과목의 고정 핀을 유지한 채 선택을 취소하려고 할 때"],
 ["aff5d0173d9992bcf5f11dbd","진행 중인 전송을 마친 후 계정을 전환해주세요.",3,"첨부 전송이 끝나기 전에 로그인 계정을 바꾸려고 할 때"],
 ["9176c1150ee4249b6bf259a3","진행 중인 전송을 마친 후 다시 연결해주세요.",3,"첨부 전송 도중 연결을 다시 설정하려고 할 때"],
 ["76a831e4597952d8e97a6182","진행 중인 첨부 전송이 많습니다. 잠시 후 다시 보내주세요.",7,"동시에 진행 중인 첨부가 많아 전송 서버가 새 업로드를 받지 못할 때"],
@@ -3463,7 +3463,7 @@ StudioAdmin.register('course',async ctx=>{
  const titleKey='id:app/header:0/h1:0',titleLabel=make('label','','사이트명'),titleInput=make('input');titleInput.type='text';titleInput.maxLength=120;titleInput.setAttribute('aria-label','사이트명');titleInput.value=data.objects[titleKey]?.text||defaultTitle;titleInput.disabled=!editing;titleInput.addEventListener('input',()=>{if(!titleInput.value.trim())return;patch(titleKey,{text:titleInput.value});});titleLabel.append(titleInput);library.append(titleLabel);
   library.append(make('h2','','오브젝트 꺼내기'));const tools=make('div','studio-tools');for(const [kind,label]of [['text','텍스트'],['button','버튼'],['box','둥근 상자'],['ellipse','원'],['tag','분류 태그'],['clone','과목 카드']]){const button=make('button','studio-secondary',label);button.type='button';button.onclick=()=>add(kind);tools.append(button);}library.append(tools,make('h3','','화면 오브젝트'));
  const search=make('input');search.type='search';search.placeholder='오브젝트 검색';search.setAttribute('aria-label','오브젝트 검색');const layers=make('div','studio-layer-list');library.append(search,layers);search.oninput=renderLayers;
- const caption=make('div','studio-canvas-caption'),captionText=make('span','','미리보기'),tabSelect=make('select');tabSelect.setAttribute('aria-label','편집할 화면');['AI 채팅','과목 선택률','수강연습','AI 추천','문의','안내 문구'].forEach((label,index)=>{const option=make('option','',label);option.value=index;option.selected=index===tab;tabSelect.append(option);});const interact=make('button','studio-secondary','화면 조작');interact.type='button';interact.classList.add('studio-interaction-toggle');interact.title='과목표 펼치기와 기존 버튼 동작을 미리 확인합니다. 실제 학생 정보는 저장하지 않습니다.';interact.onclick=()=>{interacting=!interacting;interact.textContent=interacting?'오브젝트 선택':'화면 조작';configure();};const siteSelect=make('select');siteSelect.setAttribute('aria-label','편집할 사이트');for(const [value,label]of [['grade1','1학년 사이트'],['grade2','2학년 사이트']])siteSelect.add(new Option(label,value));siteSelect.value=site;
+ const caption=make('div','studio-canvas-caption'),captionText=make('span','','미리보기'),tabSelect=make('select');tabSelect.setAttribute('aria-label','편집할 화면');['AI 채팅','과목 선택률','수강연습','과목 안내','문의','안내 문구'].forEach((label,index)=>{const option=make('option','',label);option.value=index;option.selected=index===tab;tabSelect.append(option);});const interact=make('button','studio-secondary','화면 조작');interact.type='button';interact.classList.add('studio-interaction-toggle');interact.title='과목표 펼치기와 기존 버튼 동작을 미리 확인합니다. 실제 학생 정보는 저장하지 않습니다.';interact.onclick=()=>{interacting=!interacting;interact.textContent=interacting?'오브젝트 선택':'화면 조작';configure();};const siteSelect=make('select');siteSelect.setAttribute('aria-label','편집할 사이트');for(const [value,label]of [['grade1','1학년 사이트'],['grade2','2학년 사이트']])siteSelect.add(new Option(label,value));siteSelect.value=site;
   siteSelect.onchange=async()=>{siteSelect.disabled=true;try{await ctx.switchCourse(siteSelect.value);}catch(error){siteSelect.value=site;App.toast(error.message,false,true);}finally{siteSelect.disabled=false;}};
   captionText.className='studio-dimensions';siteSelect.className='studio-grade-select';tabSelect.className='studio-page-select';siteSelect.hidden=tabSelect.hidden=true;
  const gradeButtons=make('div','switch124 grades124'),pageButtons=make('div','switch124 pages124');
