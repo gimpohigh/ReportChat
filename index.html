@@ -645,7 +645,7 @@ const SystemGuides = (() => {
 ["58fb7835cb5a4bfeb4579c53","학생 목록을 모두 불러온 뒤 다시 시도해 주세요.",4,"관리자 학생 명단 로딩이 끝나기 전에 전체 명단이 필요한 작업을 시도할 때"],
 ["58804ded86b67481e1f41ae5","학생 삭제가 끝난 뒤 수정해 주세요.",4,"학생 정보 삭제가 진행 중인 상태에서 다른 학생 정보를 편집하려고 할 때"],
 ["6696b5fc00988ddeeeedd585","학생 정보 삭제 중: {삭제된 학생 수} / {대상 학생 수}명",4,"학생 정보 일괄 삭제 중 처리한 인원과 전체 대상 인원을 표시할 때"],
-["3ead851b4dcb6536de46e3f9","학생 정보를 바로 편집할 수 있습니다. 저장을 누르면 변경 사항이 반영됩니다.",4,"학생 정보 편집 화면을 처음 열어 학생별 변경을 시작할 수 있을 때"],
+["3ead851b4dcb6536de46e3f9","계정 정보를 바로 편집할 수 있습니다. 저장을 누르면 변경 사항이 반영됩니다.",4,"계정 정보 편집 화면을 처음 열어 학생별 변경을 시작할 수 있을 때"],
 ["1d23ab404a7f17e0f89cdfec","학생의 학년·반·번호·이름을 확인해 주세요.",4,"관리자가 편집한 학생의 학년·반·번호·이름을 검증할 때"],
 ["233755b475d136ac772444b4","학점은 0~30 사이의 정수여야 합니다.",4,"과목 학점이 0~30 사이의 정수가 아닌 상태에서 편집값을 저장할 때"],
 ["233c65e19e0baa7ead9017e4","한국사 최소 6학점을 충족하지 못했습니다. (현재 {현재 학점}학점)",3,"모의 제출에서 한국사 학점이 최소 6학점에 미달할 때"],
@@ -1132,6 +1132,31 @@ html[data-staff=teacher] .studio-home-menu{grid-template-columns:repeat(2,minmax
 
 
 
+.account-head133{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px;padding:14px;background:var(--paper123);border-bottom:1px solid var(--line123);max-height:38%;overflow:auto}
+.account-types133{display:flex;gap:8px}
+.account-types133 button{min-width:82px}
+.account-head133 .student-delete-tools{padding:0;border:0;background:transparent;min-width:0}
+.account-head133+.student-columns .student-row[aria-pressed=true]{background:var(--soft123)}
+.teacher-detail133{container-type:inline-size}
+.teacher-detail133 .teamForm123{grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr)) minmax(0,2.2fr);gap:10px;margin:16px 0}
+.teacher-detail133 .teamForm123 .field123{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12px;align-items:stretch}
+.teacher-detail133 .field123>*{width:100%;max-width:100%;min-width:0;font-size:14px}
+.teacher-detail133 .note123{grid-column:1/-1;margin:0}
+@container(max-width:640px){
+ .teacher-detail133 .teamForm123{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .teacher-detail133 .field123:is(:first-child,:nth-child(4)){grid-column:1/-1}
+}
+@media(max-width:760px){
+ .account-head133{gap:8px;padding:10px}
+ .account-types133,.account-head133 .student-delete-tools{width:100%}
+ .account-types133 button{flex:1 1 0}
+ .account-head133+.student-columns{grid-template-rows:minmax(min(136px,40%),28%) minmax(0,1fr)}
+ .account-head133+.student-columns .student-directory{padding:8px 12px}
+ .account-head133+.student-columns .student-directory>input{margin:0}
+ .account-head133+.student-columns .student-count121{margin:5px 2px}
+ .account-head133+.student-columns .student-row{padding-block:8px}
+}
+
 </style></head>
 <body>
 <section id="gate" class="gate"><div class="gate-card">
@@ -1155,7 +1180,7 @@ html[data-staff=teacher] .studio-home-menu{grid-template-columns:repeat(2,minmax
  <header class="studio-home-header"><h1>김포고 수강신청 관리 <small id="release124" hidden></small></h1><button id="inboxNotify130" type="button" hidden>알림 켜기</button><button id="studioLogout" type="button">로그아웃</button></header>
  <div class="studio-home-content"><p id="studioAccount"></p><div class="studio-home-intro"><h2>관리자 작업 공간</h2><p>관리할 항목을 선택하세요.</p></div><nav class="studio-home-menu" aria-label="관리 메뉴"><button type="button" data-studio-view="course" aria-label="수강신청 편집"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg></span><span class="studio-menu-number">01</span></span><span class="studio-menu-title">수강신청 편집<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">화면 구성과 과목 정보를 관리합니다.</span></button>
 <button type="button" data-studio-view="chat" aria-label="문의 채팅"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8z"/></svg></span><span class="studio-menu-number">02</span></span><span class="studio-menu-title">문의 채팅<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">학생과 선생님의 문의를 확인하고 답장합니다.</span></button>
-<button type="button" data-studio-view="students" aria-label="학생 정보 편집"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M16 3a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg></span><span class="studio-menu-number">03</span></span><span class="studio-menu-title">학생 정보 편집<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">프로필과 선택 과목, 대화를 확인합니다.</span></button>
+<button type="button" data-studio-view="students" aria-label="계정 정보 편집"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M16 3a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg></span><span class="studio-menu-number">03</span></span><span class="studio-menu-title">계정 정보 편집<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">학생과 선생님의 정보와 대화를 확인합니다.</span></button>
 <button type="button" data-studio-view="notices" aria-label="공지 편집"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z M8 8h8 M8 12h8 M8 16h5"/></svg></span><span class="studio-menu-number">04</span></span><span class="studio-menu-title">공지 편집<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">공지를 작성하고 표시 시점을 시험합니다.</span></button>
 <button type="button" data-studio-view="team" aria-label="선생님 계정 관리"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2 M6 7a3.5 3.5 0 1 0 7 0 3.5 3.5 0 0 0-7 0 M16 10l2 2 4-5"/></svg></span><span class="studio-menu-number">05</span></span><span class="studio-menu-title">선생님 계정 관리<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">학급을 구성하고 담임 선생님의 권한을 관리합니다.</span></button><button type="button" data-studio-view="plans" aria-label="과목 커스텀"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10 M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z"/></svg></span><span class="studio-menu-number">06</span></span><span class="studio-menu-title">과목 커스텀<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">학년별 과목과 학점, 이수 조건을 설정합니다.</span></button><button type="button" data-studio-view="help" hidden aria-label="문의"><span class="studio-menu-top"><span class="studio-menu-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm0 1 8 6 8-6"/></svg></span><span class="studio-menu-number">04</span></span><span class="studio-menu-title">문의<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></span><span class="studio-menu-description">관리자에게 문의하고 답변을 확인합니다.</span></button></nav><p id="studioAccessStatus" class="studio-muted" role="status"></p></div>
 </section>
@@ -2959,7 +2984,7 @@ window.StudioAPI={call,read,section,invalidate,reset,background:(action,data)=>r
 })();
 
 (() => {'use strict';
-const M=StudioModel,titles={course:'수강신청 편집',chat:'문의 채팅',students:'학생 정보 편집',notices:'공지 편집'};
+const M=StudioModel,titles={course:'수강신청 편집',chat:'문의 채팅',students:'계정 정보 편집',notices:'공지 편집'};
 const make=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
 const same=(a,b)=>M.canonical(a??null)===M.canonical(b??null),parse=record=>record?.dataJSON?JSON.parse(record.dataJSON):record;
 const button=(text,fn)=>{const b=make('button','studio-secondary',text);b.type='button';b.onclick=fn;return b;};
@@ -3164,7 +3189,7 @@ function status(text,error=false){SystemGuides.write($('studioStatus'),text,erro
 function update(){const editing=controller?.editing===true,dirty=controller?.dirty?.()===true;$('studioEdit').textContent=controller?.alwaysEditing?'저장':editing?'수정 완료':'수정';$('studioEdit').disabled=busy||!allowed||!controller||(editing&&!dirty);$('studioCancel').hidden=controller?.alwaysEditing?!dirty:!editing;$('studioCancel').textContent='수정 취소';$('studioCancel').disabled=busy||!allowed;$('studioPreview').hidden=false;$('studioPreview').textContent=controller?.previewing?'편집 화면':'미리보기';$('studioAddNotice').hidden=view!=='notices';$('studioDeleteNotice').hidden=view!=='notices';$('studioAddNotice').disabled=busy||!allowed;$('studioDeleteNotice').disabled=busy||!allowed||!controller?.hasSelection?.();
  const order=view==='students'?['studioEdit','studioVersions','studioCancel','studioPreview','studioAddNotice','studioDeleteNotice']:view==='notices'?['studioEdit','studioCancel','studioAddNotice','studioDeleteNotice','studioPreview','studioVersions']:['studioEdit','studioCancel','studioPreview','studioVersions','studioAddNotice','studioDeleteNotice'];
  const toolbar=$('studioEdit').parentElement;for(const id of order){const button=$(id);if(button)toolbar.append(button);}toolbar.append($('studioReload'));
- const custom=['classChat','team','help'].includes(view),privatePanel=custom||['classPicks','plans'].includes(view);
+ const custom=['classChat','team','help'].includes(view),privatePanel=custom||['classPicks','teachers','plans'].includes(view);
  $('studioVersions').hidden=privatePanel||Campus123.teacher||!!(view==='notices'&&Campus123.room);
  $('studioPreview').hidden=privatePanel;
  $('studioEdit').hidden=custom;
@@ -3200,9 +3225,9 @@ async function open(name,site=courseSite,{skipPersist=false}={}){if(!user)return
  if(name==='course'){link.href='../'+(site==='grade2'?'CourseSecundus':'CoursePrimus')+'/';link.setAttribute('aria-label',(site==='grade2'?'2학년':'1학년')+' 사이트 열기');}
  const version=++viewEpoch;$('studioHome').hidden=true;$('studioShell').hidden=true;$('workspace').hidden=true;$('studioViewportPanel').hidden=true;$('studioReload').hidden=true;
  if(name==='home'){$('studioHome').hidden=false;return;}if(name==='chat'){$('workspace').hidden=false;window.dispatchEvent(new Event('admin-chat-open'));window.dispatchEvent(new Event('resize'));return;}
- $('studioShell').hidden=false;$('studioWork').inert=false;$('studioWork').replaceChildren();$('studioTitle').textContent={course:'수강신청 편집',students:'학생 정보 편집',notices:'공지 편집',plans:'과목 커스텀',team:'선생님 계정 관리',classPicks:'학생 정보 편집',classChat:'문의 채팅',help:Campus123.teacher?'문의':'선생님 문의'}[name];status('불러오는 중입니다.');update();
+ $('studioShell').hidden=false;$('studioWork').inert=false;$('studioWork').replaceChildren();$('studioTitle').textContent={course:'수강신청 편집',students:'계정 정보 편집',teachers:'계정 정보 편집',notices:'공지 편집',plans:'과목 커스텀',team:'선생님 계정 관리',classPicks:'계정 정보 편집',classChat:'문의 채팅',help:Campus123.teacher?'문의':'선생님 문의'}[name];status('불러오는 중입니다.');update();
  const doneLoading=StudioBusy120.begin();try{const factory=factories.get(name);if(!factory)throw Error('편집 화면을 준비하지 못했습니다.');const context={root:$('studioWork'),user,make,modal,changed,courseSite:site,async switchCourse(target){if(target===courseSite||!['grade1','grade2'].includes(target)||version!==viewEpoch)return;clearTimeout(draftTimer120);await persist();if(version===viewEpoch)await open('course',target,{skipPersist:true});},refresh:update,status,loadDraft,persist,get viewport(){return viewport;},setViewport,isActive:()=>version===viewEpoch&&Boolean(user),setController:value=>{controller=value;update();}};
-  await persistChain.catch(()=>{});if(version!==viewEpoch)return;const next=await factory(context);if(version!==viewEpoch){next?.destroy?.();return;}controller=next;renderViewport();update();status(controller.hint|| (controller.alwaysEditing?'학생 정보를 바로 편집할 수 있습니다. 저장을 누르면 변경 사항이 반영됩니다.':controller.editing?'이전에 편집하던 임시 내용을 불러왔습니다. 수정 완료 전에는 실제 사이트에 반영되지 않습니다.':'수정 버튼을 눌러 편집을 시작하세요.'));
+  await persistChain.catch(()=>{});if(version!==viewEpoch)return;const next=await factory(context);if(version!==viewEpoch){next?.destroy?.();return;}controller=next;renderViewport();update();status(controller.hint|| (controller.alwaysEditing?'계정 정보를 바로 편집할 수 있습니다. 저장을 누르면 변경 사항이 반영됩니다.':controller.editing?'이전에 편집하던 임시 내용을 불러왔습니다. 수정 완료 전에는 실제 사이트에 반영되지 않습니다.':'수정 버튼을 눌러 편집을 시작하세요.'));
  }catch(error){if(version===viewEpoch)status(error.message,true);}finally{doneLoading();}
 }
 async function publish(){if(!controller||busy||!allowed)return;if(!controller.editing){controller.setEditing(true);changed();return;}if(!controller.dirty())return;busy=true;$('studioWork').inert=true;$('studioHomeBtn').setAttribute('aria-disabled','true');update();status('변경 내용을 반영하고 있습니다.');const active=controller,version=viewEpoch;
@@ -3396,7 +3421,7 @@ function create({make,isActive,owner,confirm}){
  function render({initial=false,position=null}={}){
   if(!log||!container?.isConnected)return;const view=position||historyScroll.capture(),version=++paint;historyScroll.update(()=>{App.releaseImages(log);log.replaceChildren();
   if(older){const button=make('button','studio-secondary','이전 대화 더 보기');button.type='button';button.disabled=busy;button.onclick=loadOlder;log.append(button);}
-  conversationRows126({log,messages,uid,day,time,historyScroll,make,addTrash,live:()=>version===paint,teacher:false});
+  conversationRows126({log,messages,uid,day,time,make,addTrash,live:()=>version===paint,teacher:false,onMedia(){historyScroll.refresh();remember();}});
   if(!messages.size&&loaded)log.append(make('p','studio-muted','아직 나눈 문의 대화가 없습니다.'));
   status.textContent=loaded?'대화 '+messages.size+'개':'대화를 불러오는 중입니다.';
   });if(initial&&!position)historyScroll.toBottom();else if(view)historyScroll.restore(view);remember();
@@ -3420,26 +3445,36 @@ function create({make,isActive,owner,confirm}){
  }
  return{attach,destroy(){remember();stop();historyScroll?.dispose();historyScroll=null;paint++;if(log)App.releaseImages(log);container=null;log=null;messages.clear();}};
 }
-function conversationRows126({log,messages,uid,day,time,historyScroll,make,addTrash,live,teacher}){
+function conversationRows126({log,messages,uid,day,time,make,addTrash,live,teacher,onMedia,complete=false}){
   let previous='';for(const [id,message] of ChatOrder.sorted(messages.entries())){
    const ts=ChatOrder.timestamp(message),date=ts===null?'날짜 정보 없음':day.format(ts);if(date!==previous){log.append(make('div','student-chat-date',date));previous=date;}
    const row=make('article','student-chat-message '+(message.role===(teacher?'teacher':'admin')?'from-admin':'from-student'));row.dataset.messageId=id;
    row.append(make('strong','student-chat-sender',message.role==='admin'?'개발자':message.senderName||'학생'));
    const line=make('div','student-chat-line120'),content=make('div','student-chat-content120'),meta=make('div','student-chat-meta120');line.append(content,meta);row.append(line);
    if(message.text)content.append(make('p','student-chat-bubble',String(message.text)));
-   if(Array.isArray(message.images))for(const [index,image] of message.images.slice(0,30).entries()){const holder=make('div','student-chat-image');content.append(holder);App.imageElement({...image,gallery:{room:uid,id,index,entries:()=>messages.entries()},senderName:message.senderName||(message.role==='user'?'학생':'개발자'),timestamp:message.timestamp}).then(node=>{if(!live()||!holder.isConnected){App.releaseImages(node);return;}holder.append(node);historyScroll.refresh();remember();}).catch(()=>{if(live()&&holder.isConnected){holder.textContent='사진을 불러오지 못했습니다.';historyScroll.refresh();}});}
+   if(Array.isArray(message.images))for(const [index,image] of message.images.slice(0,30).entries()){
+    const holder=make('div','student-chat-image');content.append(holder);
+    const gallery={room:uid,id,index,complete,entries:()=>messages.entries()};
+    App.imageElement({...image,gallery,senderName:message.senderName||(message.role==='user'?'학생':'개발자'),timestamp:message.timestamp}).then(node=>{
+     if(!live()||!holder.isConnected){App.releaseImages(node);return;}
+     holder.append(node);onMedia();
+    },()=>{
+     if(!live()||!holder.isConnected)return;
+     holder.textContent='첨부 파일을 불러오지 못했습니다.';onMedia();
+    });
+   }
    const stamp=make('time','student-chat-time',ts===null?'시간 정보 없음':time.format(ts));if(ts!==null)stamp.dateTime=new Date(ts).toISOString();meta.append(stamp);addTrash(meta,id);log.append(row);
   }
 }
-function teacherLog126(log,uid,rows){
+function snapshotLog(log,uid,rows,teacher){
  const messages=new Map(Object.entries(rows)),fmt=v=>new Intl.DateTimeFormat('ko-KR',{...v,timeZone:'Asia/Seoul'});
  App.releaseImages(log);log.replaceChildren();
  const bottom=()=>{if(log.isConnected)log.scrollTop=log.scrollHeight;};
- conversationRows126({log,messages,uid,day:fmt({year:'numeric',month:'long',day:'numeric',weekday:'long'}),time:fmt({hour:'2-digit',minute:'2-digit',hour12:true}),make:StudioAdmin.make,historyScroll:{refresh:bottom},addTrash(){},live:()=>log.isConnected,teacher:true});
+ conversationRows126({log,messages,uid,day:fmt({year:'numeric',month:'long',day:'numeric',weekday:'long'}),time:fmt({hour:'2-digit',minute:'2-digit',hour12:true}),make:StudioAdmin.make,onMedia:bottom,addTrash(){},live:()=>log.isConnected,teacher,complete:true});
  if(!messages.size)log.append(StudioAdmin.make('p','studio-muted','아직 나눈 문의 대화가 없습니다.'));
  bottom();
 }
-window.StudioStudentChat={create,clear,teacherLog126};
+window.StudioStudentChat={create,clear,snapshotLog};
 })();
 
 const StudioGuides = (() => {
@@ -3664,7 +3699,7 @@ StudioAdmin.register('students',async ctx=>{
  let rosterReady=result.ready,students=result.students,selected=navigation.selected||saved?.selected||students[0]?.uid||null,editing=true,edits=saved?.edits||{},baselines=saved?.baselines||{},job=saved?.job||null,stopped=false,deleting=false,selectionMode=saved?.deletionSelection?.active===true;const deleteSelection=new Set(saved?.deletionSelection?.ids||[]);
  // Removed or newly privileged accounts cannot be edited from an old local draft.
  const ids=new Set(students.map(s=>s.uid));if(result.ready&&students.length){for(const uid of Object.keys(edits))if(!ids.has(uid)){delete edits[uid];delete baselines[uid];}if(!ids.has(selected))selected=students[0]?.uid||null;}
- const {make}=ctx,wrap=make('div','studio-students'),deleteTools=make('div','student-delete-tools'),columns=make('div','student-columns'),directory=make('aside','student-directory'),detail=make('section','student-detail'),search=make('input'),list=make('div');search.type='search';search.value=navigation.query||'';search.placeholder='이름, 학년, 반, 번호, 계정 검색';search.setAttribute('aria-label','학생 검색');const count=make('p','student-count121');count.setAttribute('role','status');directory.append(search,count,list);columns.append(directory,detail);wrap.append(deleteTools,columns);ctx.root.append(wrap);
+ const {make}=ctx,wrap=make('div','studio-students'),deleteTools=make('div','student-delete-tools'),columns=make('div','student-columns'),directory=make('aside','student-directory'),detail=make('section','student-detail'),search=make('input'),list=make('div');search.type='search';search.value=navigation.query||'';search.placeholder='이름, 학년, 반, 번호, 계정 검색';search.setAttribute('aria-label','학생 검색');const count=make('p','student-count121');count.setAttribute('role','status');directory.append(search,count,list);columns.append(directory,detail);const accounts=Campus123.accountHeader('students');accounts.append(deleteTools);wrap.append(accounts,columns);ctx.root.append(wrap);
  for(const [scope,label]of [['all','모든 학생 정보 삭제하기'],['grade1','1학년 학생 정보 삭제하기'],['grade2','2학년 학생 정보 삭제하기'],['twoYearsAgo','재작년 학생 정보 삭제하기']]){const button=make('button','studio-danger',label);button.type='button';button.onclick=()=>removeScope(scope).catch(error=>ctx.status(error.message,true));deleteTools.append(button);}
   const selectDelete=make('button','studio-danger','선택된 학생 정보 삭제하기'),cancelDelete=make('button','studio-secondary','취소');selectDelete.type=cancelDelete.type='button';deleteTools.append(selectDelete,cancelDelete);
   function renderDeleteTools(){selectDelete.setAttribute('aria-pressed',String(selectionMode));selectDelete.textContent='선택된 학생 정보 삭제하기'+(selectionMode&&deleteSelection.size?' ('+deleteSelection.size+'명)':'');cancelDelete.hidden=!selectionMode;}
@@ -3713,7 +3748,7 @@ StudioAdmin.register('students',async ctx=>{
   for(const semester of E.semesters){const sem=typeof semester==='string'?semester:semester.key;const box=make('details','student-semester');box.dataset.sem=sem;box.dataset.section=sem;box.open=open.includes(sem);const heading=make('summary','',sem.replace('-','학년 ')+'학기');heading.dataset.viewKey='semester:'+sem;box.append(heading);const grid=make('div','student-course-grid');for(const course of E.courses.filter(c=>c.sem===sem)){const row=make('label','student-course'),input=make('input'),description=make('span'),isSelected=data.selection.courses.includes(course.id);input.type='checkbox';input.checked=isSelected;input.disabled=!editing||deleting;row.dataset.viewKey='course:'+course.id;input.dataset.courseId=course.id;input.setAttribute('aria-label',sem+' '+course.name);input.onchange=()=>{const next=E.canToggle(value().selection,course.id);if(!next.ok){input.checked=value().selection.courses.includes(course.id);App.toast(next.reason);return;}ensure().selection=next.state;changed();renderDetail();};description.append(make('b','',course.name),make('small','',course.cat+' · '+course.type+' · '+course.grade));row.append(input,description,make('em','',course.cred+'학점'));Campus123.decorate(row,input,course,data.selection,E);grid.append(row);}box.append(grid);detail.append(box);}
   scroll.restore(detail,view.position);
  }
- let endDeleteWait120=null;function lock(value){if(value&&!endDeleteWait120)endDeleteWait120=StudioBusy120.begin();if(!value&&endDeleteWait120){endDeleteWait120();endDeleteWait120=null;}deleting=value;deleteTools.querySelectorAll('button').forEach(button=>button.disabled=value);detail.inert=value;renderList();}
+ let endDeleteWait120=null;function lock(value){if(value&&!endDeleteWait120)endDeleteWait120=StudioBusy120.begin();if(!value&&endDeleteWait120){endDeleteWait120();endDeleteWait120=null;}deleting=value;accounts.inert=value;deleteTools.querySelectorAll('button').forEach(button=>button.disabled=value);detail.inert=value;renderList();}
   async function removeScope(scope,targetUid){if(deleting)return;lock(true);
   try{
    const target=students.find(s=>s.uid===targetUid),label=scope==='student'?(target?.profile?.name||target?.email||targetUid):{all:'모든 학생',grade1:'1학년 학생',grade2:'2학년 학생',twoYearsAgo:'재작년에 생성된 학생 계정',selected:'선택한 학생'}[scope];
@@ -3908,6 +3943,112 @@ window.Campus123=(()=>{
   const info=row.querySelector('small');if(info)info.textContent=[c.type,c.cat,c.grade].join(' · ');
   const units=row.querySelector('em');if(units){units.textContent='';units.append(m('span','',c.req?'지정':'선택'),m('span','',c.cred+'학점'));}
  }
+ function accountHeader(active){
+  const head=m('div','account-head133'),choices=m('div','account-types133');
+  choices.setAttribute('role','group');choices.setAttribute('aria-label','계정 유형');
+  for(const [key,title] of [['students','학생'],['teachers','선생님']]){
+   const tab=button(title,()=>{if(active!==key)return StudioAdmin.open(key);},'switchBtn124');
+   tab.dataset.accountKind=key;tab.setAttribute('aria-pressed',String(active===key));choices.append(tab);
+  }
+  head.append(choices);return head;
+ }
+
+ // Teacher assignments and private inquiries have a separate data source even
+ // when one sign-in is also associated with a student profile.
+ StudioAdmin.register('teachers',async ctx=>{
+  if(ui.staff?.role!=='admin')throw Error('관리자만 선생님 계정을 편집할 수 있습니다.');
+  const wrap=m('div','studio-students'),columns=m('div','student-columns'),side=m('aside','student-directory'),detail=m('section','student-detail teacher-detail133');
+  const search=input('선생님 이름, 학년, 반, 계정 검색','search'),count=m('p','student-count121'),list=m('div');
+  count.setAttribute('role','status');side.append(search,count,list);columns.append(side,detail);
+  wrap.append(accountHeader('teachers'),columns);ctx.root.append(wrap);
+  const resize=StudioSidebarResize.attach(columns,side,{key:'students',label:'선생님 목록 너비 조절',make:m,min:200,reserve:()=>300});
+  let data,teachers=[],current=null,editor=null,stopped=false,sequence=0;
+  const alive=()=>!stopped&&ctx.isActive()&&ui.staff?.role==='admin'&&App.auth.currentUser?.uid===ctx.user.uid;
+  const title=t=>t.grade+'학년 '+t.classNum+'반 '+t.name+' 선생님';
+  const dirty=()=>{
+   if(!editor||!current)return false;
+   const v=editor.read();return v.name!==current.name||v.grade!==+current.grade||v.classNum!==+current.classNum;
+  };
+  const ordered=team=>team.teachers.slice().sort((a,b)=>b.year-a.year||a.grade-b.grade||a.classNum-b.classNum||a.name.localeCompare(b.name,'ko'));
+  function directory(){
+   const query=search.value.trim().toLowerCase().replace(/\s/g,'');
+   const shown=teachers.filter(t=>(title(t)+t.email).toLowerCase().replace(/\s/g,'').includes(query));
+   list.replaceChildren();
+   count.textContent=query?'검색 결과 '+shown.length+'명':'선생님 계정 '+teachers.length+'명';
+   for(const t of shown){
+    const row=button('',async()=>{
+     if(t.uid===current?.uid)return;
+     if(dirty()&&!await modal('계정 변경','저장하지 않은 선생님 정보 수정을 취소하고 이동하시겠습니까?'))return;
+     if(alive())show(t);
+    },'student-row');
+    row.setAttribute('aria-pressed',String(t.uid===current?.uid));
+    row.append(m('span','',title(t)),m('span','studio-muted',t.email));
+    if(t.year!==data.year)row.append(m('span','studio-muted',t.year+'학년도 · 권한 만료'));
+    list.append(row);
+   }
+   if(!shown.length)list.append(m('p','studio-muted',teachers.length?'검색 결과가 없습니다.':'등록된 선생님 계정이 없습니다.'));
+  }
+  function show(t){
+   sequence++;editor?.clear();editor=null;current=t;App.releaseImages(detail);
+   detail.replaceChildren();detail.scrollTop=0;directory();ctx.refresh();
+   if(!t){detail.append(m('p','studio-muted','선생님 계정 관리에서 담임을 등록하면 여기에 표시됩니다.'));return;}
+   const summary=m('div','student-account');summary.append(m('strong','',title(t)));
+   if(t.year===data.year){
+    summary.append(m('p','',t.year+'학년도 담임 선생님'));detail.append(summary);
+    editor=form(t,true);detail.append(editor.box);
+    editor.box.addEventListener('input',e=>{if(e.target.tagName==='INPUT')ctx.refresh();});
+    editor.box.addEventListener('change',e=>{if(e.target.tagName==='SELECT')ctx.refresh();});
+   }else{
+    summary.append(m('p','','접속 계정: '+t.email),m('p','',t.year+'학년도 권한이 만료되었습니다. 재배정은 선생님 계정 관리에서 할 수 있습니다.'));detail.append(summary);
+   }
+   const chat=m('details','student-conversation'),log=m('div','student-chat-log');
+   log.setAttribute('role','log');log.setAttribute('aria-label','선생님 문의 대화');
+   chat.append(m('summary','','문의 대화 보기'),log);detail.append(chat);
+   chat.ontoggle=async()=>{
+    if(!alive()||current!==t||!chat.isConnected)return;
+    const turn=++sequence;App.releaseImages(log);log.replaceChildren();
+    if(!chat.open)return;
+    log.textContent='대화를 불러오는 중입니다.';
+    const live=()=>alive()&&turn===sequence&&chat.open&&chat.isConnected;
+    try{
+     const result=await check125('Messages',{uid:t.uid,help:true});
+     if(live())StudioStudentChat.snapshotLog(log,t.uid,result.messages||{},false);
+    }catch(e){if(live())log.textContent=e.message;}
+   };
+  }
+  async function load(){
+   search.disabled=true;count.textContent='선생님 계정을 불러오는 중입니다.';list.replaceChildren();
+   try{
+    const team=await check125('Team');if(!alive())return;
+    data=team;ui.limits=data.limits;
+    teachers=ordered(data);
+    search.disabled=false;show(teachers[0]||null);
+   }catch(e){if(alive()){count.textContent=e.message;list.append(button('다시 불러오기',load,'studio-secondary'));}}
+  }
+  search.oninput=directory;void load();
+  return {alwaysEditing:true,editing:true,hint:'선생님의 이름과 담당 학급을 수정할 수 있습니다. 저장하면 해당 학급의 접근 권한도 함께 변경됩니다.',
+   dirty,setEditing(){},discard(){show(current);},
+   async save(){
+    if(!alive()||!current||!editor||!dirty())return;
+    const target=current,{grade,classNum,name}=editor.read();
+    if(!name.replace(/\s*선생님$/,'').trim()||!classNum)throw Error('선생님 성함과 담당 학급을 확인해 주세요.');
+    const fresh=await check125('Team');
+    if(!alive()||target!==current)return;
+    const verified=fresh.teachers.find(x=>x.uid===target.uid);
+    if(!verified||verified.year!==fresh.year||verified.email!==target.email||verified.name!==target.name||verified.grade!==target.grade||verified.classNum!==target.classNum)
+     throw Error('담임 배정이 바뀌었습니다. 선생님 탭을 다시 열어 최신 정보를 확인해 주세요.');
+    if(fresh.teachers.some(x=>x.year===fresh.year&&x.uid!==target.uid&&x.grade===grade&&x.classNum===classNum))
+     throw Error('이미 다른 담임이 배정된 반입니다.');
+    await api('Assign',{name,grade,classNum,email:target.email});
+    if(!alive())return;
+    Object.assign(verified,{grade,classNum,name:name.replace(/\s*선생님$/,'').trim()});
+    data=fresh;ui.limits=data.limits;teachers=ordered(data);show(verified);
+   },
+   destroy(){stopped=true;sequence++;editor?.clear();resize.destroy();App.releaseImages(detail);}
+  };
+ });
+
+
  StudioAdmin.register('team',async ctx=>{
   const pane=m('div','team123'),body=m('div','teamBody123');pane.append(body);ctx.root.append(pane);
   let grade=1,data,mutating=false;
@@ -4172,7 +4313,7 @@ window.Campus123=(()=>{
    chat=m('details','student-conversation');const log=m('div','student-chat-log');log.setAttribute('role','log');chat.append(m('summary','','전체 대화 보기'),log);
    const local=chat;
    chat.ontoggle=async()=>{if(!local.open)return;log.textContent='대화를 불러오고 있습니다.';try{
-    const res=await api('Messages',{uid});if(turn===seq&&alive()&&local.open)StudioStudentChat.teacherLog126(log,uid,res.messages);
+    const res=await api('Messages',{uid});if(turn===seq&&alive()&&local.open)StudioStudentChat.snapshotLog(log,uid,res.messages,true);
    }catch(e){log.textContent=e.message;}};
    render();detail.scrollTop=0;ctx.refresh();
   }
@@ -4194,7 +4335,7 @@ window.Campus123=(()=>{
    });b.setAttribute('aria-pressed',String(scope===key));bar.append(b);
   }
  }
- return Object.assign(ui,{access126,setup,guest,decorate,notices,api,m,button,field,select,input,label,clear(){clearInterval(watcher);ui.staff=null;ui.helpUid=null;ui.room='';$('guest123').replaceChildren();}});
+ return Object.assign(ui,{access126,setup,guest,decorate,notices,api,m,button,field,select,input,label,accountHeader,clear(){clearInterval(watcher);ui.staff=null;ui.helpUid=null;ui.room='';$('guest123').replaceChildren();}});
 })();
 
 
