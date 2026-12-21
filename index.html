@@ -1157,6 +1157,16 @@ html[data-staff=teacher] .studio-home-menu{grid-template-columns:repeat(2,minmax
  .account-head133+.student-columns .student-row{padding-block:8px}
 }
 
+.student-conversation>.help-tools134{margin:8px 12px}
+.room-header>.help-tools134{margin:0 0 0 auto;max-width:100%}
+.room-header .help-tools134 button{padding:8px 12px;border-radius:8px;border:1px solid var(--line123);background:var(--paper123);color:var(--accent123);line-height:1.4;cursor:pointer;max-width:100%;flex-shrink:1}
+.room-header .help-tools134 .studio-danger{background:#b42331;color:white;border-color:transparent}
+.help-tools134 .studio-danger[aria-pressed=true]{background:#801925}
+.help-tools134 button:disabled,.help-trash134:disabled{opacity:.55;cursor:not-allowed}
+.msg-row-admin .student-chat-meta120{flex-direction:row-reverse}
+.student-chat-meta120 .help-trash134{font-size:18px;width:28px;height:28px;color:var(--danger123);cursor:pointer}
+.student-chat-meta120 .help-trash134:is(:hover,[aria-pressed=true]){background:#ffe2e3;color:#a41e2b}
+@media(max-width:600px){.room-header>.help-tools134{gap:4px}.room-header .help-tools134 button{font-size:12px;padding:7px 9px}.student-chat-meta120 .help-trash134{width:32px;height:32px}}
 </style></head>
 <body>
 <section id="gate" class="gate"><div class="gate-card">
@@ -3466,15 +3476,76 @@ function conversationRows126({log,messages,uid,day,time,make,addTrash,live,teach
    const stamp=make('time','student-chat-time',ts===null?'시간 정보 없음':time.format(ts));if(ts!==null)stamp.dateTime=new Date(ts).toISOString();meta.append(stamp);addTrash(meta,id);log.append(row);
   }
 }
-function snapshotLog(log,uid,rows,teacher){
+// One set of admin controls for the two views of a teacher's private inquiry.
+function helpTools({uid,log,active,removed,blocked=()=>false,lock=()=>{}}){
+ const {make,modal}=StudioAdmin,owner=App.auth.currentUser?.uid;
+ const allowed=()=>owner&&App.auth.currentUser?.uid===owner&&Campus123.staff?.role==='admin'&&active();
+ const bar=make('div','conversation-actions120 help-tools134');
+ const select=make('button','studio-danger'),cancel=make('button','studio-secondary','취소');
+ select.type=cancel.type='button';bar.append(select,cancel);
+ const marked=new Set();
+ let choosing=false,waiting=false;
+ function sync(){
+  const buttons=log.querySelectorAll('button.help-trash134'),ids=new Set();
+  for(const b of buttons)ids.add(b.dataset.id);
+  for(const id of marked)if(!ids.has(id))marked.delete(id);
+  const busy=waiting||blocked();
+  select.disabled=busy||!ids.size;cancel.disabled=busy;cancel.hidden=!choosing;
+  select.setAttribute('aria-pressed',String(choosing));
+  select.textContent='선택된 대화 삭제하기'+(marked.size?' ('+marked.size+'개)':'');
+  for(const b of buttons){
+   b.disabled=busy;b.title=choosing?'이 대화를 삭제 대상으로 선택':'이 대화 삭제';
+   b.setAttribute('aria-label',b.title);
+   if(choosing)b.setAttribute('aria-pressed',String(marked.has(b.dataset.id)));
+   else b.removeAttribute('aria-pressed');
+  }
+ }
+ function reset(){choosing=false;marked.clear();sync();}
+ async function erase(ids){
+  if(waiting||blocked()||!allowed())return;
+  if(!ids.length)return App.toast('삭제할 대화를 선택해 주세요.');
+  if(ids.length>2000)return App.toast('한 번에 2,000개까지 삭제할 수 있습니다.');
+  const range=choosing?'선택한 선생님 문의 대화 '+ids.length+'개':'이 선생님 문의 대화 1개';
+  if(!await modal('정말로 대화를 삭제하시겠습니까?',range+'와 첨부 파일을 삭제합니다. 삭제한 대화는 복구할 수 없습니다.',{danger:true}))return;
+  if(waiting||blocked()||!allowed())return;
+  waiting=true;lock(true);sync();
+  try{
+   const result=await Campus123.api('DeleteHelp',{uid,scope:'selected',ids});
+   if(!result||!Number.isInteger(result.deleted))throw Error('삭제 결과를 확인할 수 없습니다. 대화를 다시 열어 주세요.');
+   if(App.auth.currentUser?.uid!==owner)return;
+   window.dispatchEvent(new CustomEvent('help-deleted134',{detail:{uid,ids,summary:result.summary}}));
+   if(!allowed())return;
+   reset();removed(ids);
+   App.toast(result.deleted?result.deleted+'개의 대화를 삭제했습니다.':'이미 삭제된 대화입니다.');
+  }catch(e){if(allowed())App.toast(e.message,false,true);}
+  finally{waiting=false;lock(false);if(allowed())sync();}
+ }
+ function addTrash(meta,id){
+  const b=make('button','trash120 help-trash134');b.type='button';b.dataset.id=id;
+  b.append(Media120.icon('trash'));
+  b.onclick=()=>{
+   if(!choosing)return erase([id]);
+   if(marked.has(id))marked.delete(id);else marked.add(id);
+   sync();
+  };
+  meta.append(b);
+ }
+ select.onclick=()=>{if(choosing)return erase([...marked]);choosing=true;sync();};
+ cancel.onclick=async()=>{
+  if(marked.size&&!await modal('대화 선택을 취소하시겠습니까?','취소하면 삭제할 대화를 선택한 내용은 저장되지 않습니다.'))return;
+  reset();
+ };
+ sync();return {bar,addTrash,sync};
+}
+function snapshotLog(log,uid,rows,teacher,tools){
  const messages=new Map(Object.entries(rows)),fmt=v=>new Intl.DateTimeFormat('ko-KR',{...v,timeZone:'Asia/Seoul'});
  App.releaseImages(log);log.replaceChildren();
  const bottom=()=>{if(log.isConnected)log.scrollTop=log.scrollHeight;};
- conversationRows126({log,messages,uid,day:fmt({year:'numeric',month:'long',day:'numeric',weekday:'long'}),time:fmt({hour:'2-digit',minute:'2-digit',hour12:true}),make:StudioAdmin.make,onMedia:bottom,addTrash(){},live:()=>log.isConnected,teacher,complete:true});
+ conversationRows126({log,messages,uid,day:fmt({year:'numeric',month:'long',day:'numeric',weekday:'long'}),time:fmt({hour:'2-digit',minute:'2-digit',hour12:true}),make:StudioAdmin.make,onMedia:bottom,addTrash:tools?.addTrash||(()=>{}),live:()=>log.isConnected,teacher,complete:true});
  if(!messages.size)log.append(StudioAdmin.make('p','studio-muted','아직 나눈 문의 대화가 없습니다.'));
- bottom();
+ bottom();tools?.sync();return messages;
 }
-window.StudioStudentChat={create,clear,snapshotLog};
+window.StudioStudentChat={create,clear,snapshotLog,helpTools};
 })();
 
 const StudioGuides = (() => {
@@ -4006,13 +4077,25 @@ window.Campus123=(()=>{
    chat.append(m('summary','','문의 대화 보기'),log);detail.append(chat);
    chat.ontoggle=async()=>{
     if(!alive()||current!==t||!chat.isConnected)return;
-    const turn=++sequence;App.releaseImages(log);log.replaceChildren();
+    const turn=++sequence;chat.querySelector('.help-tools134')?.remove();App.releaseImages(log);log.replaceChildren();
     if(!chat.open)return;
     log.textContent='대화를 불러오는 중입니다.';
     const live=()=>alive()&&turn===sequence&&chat.open&&chat.isConnected;
     try{
      const result=await check125('Messages',{uid:t.uid,help:true});
-     if(live())StudioStudentChat.snapshotLog(log,t.uid,result.messages||{},false);
+     if(!live())return;
+     const tools=StudioStudentChat.helpTools({uid:t.uid,log,active:live,lock:value=>{chat.inert=value;},
+      removed(ids){
+       for(const id of ids)rows.delete(id);
+       for(const row of log.querySelectorAll('[data-message-id]')){
+        if(!rows.has(row.dataset.messageId)){App.releaseImages(row);row.remove();}
+       }
+       for(const date of log.querySelectorAll('.student-chat-date'))if(!date.nextElementSibling?.matches('.student-chat-message'))date.remove();
+       if(!rows.size)log.append(m('p','studio-muted','아직 나눈 문의 대화가 없습니다.'));
+      }
+     });
+     log.before(tools.bar);
+     const rows=StudioStudentChat.snapshotLog(log,t.uid,result.messages||{},false,tools);
     }catch(e){if(live())log.textContent=e.message;}
    };
   }
@@ -4044,7 +4127,7 @@ window.Campus123=(()=>{
     Object.assign(verified,{grade,classNum,name:name.replace(/\s*선생님$/,'').trim()});
     data=fresh;ui.limits=data.limits;teachers=ordered(data);show(verified);
    },
-   destroy(){stopped=true;sequence++;editor?.clear();resize.destroy();App.releaseImages(detail);}
+   destroy(){stopped=true;sequence++;editor?.clear();resize.destroy();App.releaseImages(detail);detail.querySelector('.student-conversation')?.remove();}
   };
  });
 
@@ -4965,6 +5048,14 @@ window.Inbox130=(()=>{
  window.addEventListener('admin-chat-open',()=>{queue();inspect();});
  window.addEventListener('focus',inspect);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){queue();inspect();}});
+ window.addEventListener('help-deleted134',({detail:{uid,ids}})=>{
+  if(me?.role!=='admin')return;
+  const gone=new Set(ids);
+  for(const id of gone)pending.delete('help/'+uid+'/'+id);
+  if(items.help?.[uid])items.help[uid]=items.help[uid].filter(id=>!gone.has(id));
+  paint();queue(0);
+  try{localStorage.setItem('reportchat.seen130',String(Date.now()));}catch{}
+ });
  return {start,clear,watch,row,queue,logout,inspect};
 })();
 </script>
@@ -4983,20 +5074,29 @@ function friendly(error){return sdk ? sdk.error(error) : '서비스 연결에 �
 function releaseImages(){if(sdk?.releaseImages)sdk.releaseImages($('messages'));}
 function clearPreview(){previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls=[];files=[];$('images').value='';$('previews').replaceChildren();$('previews').hidden=true;}
 let watchInbox126=null,private126=false,poll126=null,roster126=null,chatVersion126=0,loadingStaff126=0;
-function stopRoom(){replyText131.reset();delete $('messages').dataset.room;clearInterval(poll126);poll126=null;private126=false;globalThis.InquiryPreview?.close();roomEpoch++;renderEpoch++;if(contactRef)contactRef.off();contactRef=null;if(messageQuery)messageQuery.off();messageQuery=null;chatScroll.reset();roomLoaded=false;messages.clear();liveKeys.clear();releaseImages();$('messages').replaceChildren();currentUid=null;hasOlder=false;loadingOlder=false;pending=null;clearPreview();$('reply').value='';$('messages').hidden=true;$('messageViewport').hidden=true;$('composer').hidden=true;$('roomEmpty').hidden=false;$('deleteRoom').disabled=true;$('roomTitle').textContent='문의를 선택해 주세요';$('roomAccount').textContent='';SystemGuides.write($('roomStatus'),'');SystemGuides.write($('sendError'),'');$('workspace').classList.remove('room-open');}
+let helpTools134=null,helpRevision134=0;
+function stopRoom(){helpTools134?.bar.remove();helpTools134=null;replyText131.reset();delete $('messages').dataset.room;clearInterval(poll126);poll126=null;private126=false;globalThis.InquiryPreview?.close();roomEpoch++;renderEpoch++;if(contactRef)contactRef.off();contactRef=null;if(messageQuery)messageQuery.off();messageQuery=null;chatScroll.reset();roomLoaded=false;messages.clear();liveKeys.clear();releaseImages();$('messages').replaceChildren();currentUid=null;hasOlder=false;loadingOlder=false;pending=null;clearPreview();$('reply').value='';$('messages').hidden=true;$('messageViewport').hidden=true;$('composer').hidden=true;$('roomEmpty').hidden=false;$('deleteRoom').disabled=true;$('roomTitle').textContent='문의를 선택해 주세요';$('roomAccount').textContent='';SystemGuides.write($('roomStatus'),'');SystemGuides.write($('sendError'),'');$('workspace').classList.remove('room-open');}
 function stopAll(){Inbox130.clear();watchInbox126=null;++chatVersion126;clearInterval(roster126);helpRooms124={};clearInterval(helpRefresh124);window.StudioAdmin?.stop();Campus123.clear();stopRoom();if(roleRef)roleRef.off();roleRef=null;fullAdmin=false;if(roomRef)roomRef.off();if(connectionRef)connectionRef.off();roomRef=null;connectionRef=null;rooms={};liveRoomKeys.clear();moreRooms=false;loadingRooms=false;$('roomList').replaceChildren();}
-let endChatWait120=null;function setBusy(){if((sending||sendingText131||deleting)&&!endChatWait120)endChatWait120=StudioBusy120.begin();if(!sending&&!sendingText131&&!deleting&&endChatWait120){endChatWait120();endChatWait120=null;}const locked=sending||deleting,attach=canAttachImages();CourseFeedback.gate($('send'),locked,sending?CourseFeedback.sendingText:'대화를 삭제하고 있어 답변을 보낼 수 없습니다.');CourseFeedback.sending($('send'),sending);$('reply').readOnly=deleting;$('images').disabled=locked||!attach;$('deleteRoom').disabled=locked||sendingText131||!currentUid||!fullAdmin||private126||Campus123.teacher;document.querySelector('.attach').setAttribute('aria-disabled',String(locked||!attach));document.querySelector('.attach').style.opacity=attach?'':'0.45';CourseFeedback.gate(document.querySelector('.attach'),locked||!attach,sending?CourseFeedback.sendingText:deleting?'대화를 삭제하고 있어 파일을 첨부할 수 없습니다.':'이 계정에는 첨부파일 전송 권한이 없습니다.');}
+let endChatWait120=null;function setBusy(){helpTools134?.sync();if((sending||sendingText131||deleting)&&!endChatWait120)endChatWait120=StudioBusy120.begin();if(!sending&&!sendingText131&&!deleting&&endChatWait120){endChatWait120();endChatWait120=null;}const locked=sending||deleting,attach=canAttachImages();CourseFeedback.gate($('send'),locked,sending?CourseFeedback.sendingText:'대화를 삭제하고 있어 답변을 보낼 수 없습니다.');CourseFeedback.sending($('send'),sending);$('reply').readOnly=deleting;$('images').disabled=locked||!attach;$('deleteRoom').disabled=locked||sendingText131||!currentUid||!fullAdmin||private126||Campus123.teacher;document.querySelector('.attach').setAttribute('aria-disabled',String(locked||!attach));document.querySelector('.attach').style.opacity=attach?'':'0.45';CourseFeedback.gate(document.querySelector('.attach'),locked||!attach,sending?CourseFeedback.sendingText:deleting?'대화를 삭제하고 있어 파일을 첨부할 수 없습니다.':'이 계정에는 첨부파일 전송 권한이 없습니다.');}
 function studentDisplayName(name){const value=String(name||'익명 문의');return /^\d{1,2}반\s+\d{1,2}번\s+/.test(value)?'1학년 '+value:value;}
 function canAttachImages(){return Boolean(sdk?.canAttachImages?.()??(fullAdmin||Campus123.teacher));}
 let helpRooms124={},helpRefresh124,readingHelp124=false;
+window.addEventListener('help-deleted134',({detail:{uid,summary}})=>{
+ ++helpRevision134;
+ if(summary)helpRooms124[uid]=summary;else delete helpRooms124[uid];
+ if(!$('workspace').hidden){
+  renderRooms();
+  SystemGuides.write($('listStatus'),'문의 '+(Object.keys(rooms).length+Object.keys(helpRooms124).length)+'개 · 실시간 갱신 중');
+ }
+});
 async function refreshHelp124(){
  if($('workspace').hidden){clearInterval(helpRefresh124);return;}
  if(document.hidden||readingHelp124||Campus123.staff?.role!=='admin')return;
- const epoch=authEpoch;
+ const epoch=authEpoch,revision=helpRevision134;
  try{
   readingHelp124=true;
   const result=await (App.demo?Campus123.api('HelpList'):StudioAPI.background('studio123HelpList'));
-  if(epoch===authEpoch&&Campus123.staff?.role==='admin'&&!$('workspace').hidden){helpRooms124=result||{};renderRooms();if(roomRef)SystemGuides.write($('listStatus'),'문의 '+(Object.keys(rooms).length+Object.keys(helpRooms124).length)+'개 · 실시간 갱신 중');}
+  if(revision===helpRevision134&&epoch===authEpoch&&Campus123.staff?.role==='admin'&&!$('workspace').hidden){helpRooms124=result||{};renderRooms();if(roomRef)SystemGuides.write($('listStatus'),'문의 '+(Object.keys(rooms).length+Object.keys(helpRooms124).length)+'개 · 실시간 갱신 중');}
  }catch(e){if(epoch===authEpoch)SystemGuides.write($('listStatus'),e.message,true);}
  finally{readingHelp124=false;}
 }
@@ -5053,11 +5153,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 async function readRoom126(){
  const version=roomEpoch,uid=currentUid,help=private126,revision=replyText131.generation;
- if(!uid||(!help&&!Campus123.teacher)||$('workspace').hidden||document.hidden||sending||loadingStaff126===version)return;
+ if(!uid||(!help&&!Campus123.teacher)||$('workspace').hidden||document.hidden||sending||deleting||loadingStaff126===version)return;
  loadingStaff126=version;
  try{
   const data=await scoped126('Messages',{uid,help});
-  if(version!==roomEpoch||uid!==currentUid||sending||revision!==replyText131.generation)return;
+  if(version!==roomEpoch||uid!==currentUid||sending||deleting||revision!==replyText131.generation)return;
   const entries=Object.entries(data.messages||{});
   const incomingIds=entries.filter(([id,item])=>roomLoaded&&!messages.has(id)&&item.role!==(Campus123.teacher?'teacher':'admin')).map(([id])=>id);
   if(!roomLoaded||JSON.stringify(entries)!==JSON.stringify([...messages])){
@@ -5142,13 +5242,15 @@ function renderMessages(options={}){
   if(typeof msg.text==='string'&&msg.text)content.append(textNode('div','bubble msg-bubble '+(admin?'msg-admin':'msg-user'),msg.text));
   if(Array.isArray(msg.images)){
    const images=document.createElement('div');images.className='attachments img-list';content.append(images);
-   msg.images.slice(0,30).forEach((image,index)=>{const holder=document.createElement('div');images.append(holder);sdk.imageElement({...image,gallery:{room:currentUid,id,index,entries:()=>messages.entries()},senderName:msg.senderName||(admin?'개발자':'학생'),timestamp:msg.timestamp}).then(node=>{if(epoch===renderEpoch&&holder.isConnected)chatScroll.update(()=>holder.append(node));else if(sdk.releaseImages){const detached=document.createElement('div');detached.append(node);sdk.releaseImages(detached);}}).catch(()=>{if(epoch===renderEpoch&&holder.isConnected)chatScroll.update(()=>{holder.textContent='이미지를 불러오지 못했습니다.';});});});
+   msg.images.slice(0,30).forEach((image,index)=>{const holder=document.createElement('div');images.append(holder);sdk.imageElement({...image,gallery:{room:currentUid,id,index,complete:private126||Campus123.teacher,entries:()=>messages.entries()},senderName:msg.senderName||(admin?'개발자':'학생'),timestamp:msg.timestamp}).then(node=>{if(epoch===renderEpoch&&holder.isConnected)chatScroll.update(()=>holder.append(node));else if(sdk.releaseImages){const detached=document.createElement('div');detached.append(node);sdk.releaseImages(detached);}}).catch(()=>{if(epoch===renderEpoch&&holder.isConnected)chatScroll.update(()=>{holder.textContent='이미지를 불러오지 못했습니다.';});});});
   }
   const time=textNode('div','time msg-time',ts?formatTime(ts):'전송 확인 중');
-  if(admin)row.append(time,content);else row.append(content,time);
+  const meta=helpTools134?textNode('div','student-chat-meta120',''):time;
+  if(helpTools134){meta.append(time);helpTools134.addTrash(meta,id);}
+  if(admin)row.append(meta,content);else row.append(content,meta);
   item.append(row);fragment.append(item);
  });
- container.replaceChildren(fragment);replyText131.paint();
+ container.replaceChildren(fragment);replyText131.paint();helpTools134?.sync();
  },options);
 }
 function watchRoomContact(uid,epoch){
@@ -5164,6 +5266,20 @@ function openRoom(uid,help=false){
  if(sending||sendingText131||deleting||!Object.hasOwn(help?helpRooms124:rooms,uid)||help&&Campus123.teacher)return;
  if(uid===currentUid&&private126===help){$('workspace').classList.add('room-open');chatScroll.refresh();Inbox130.inspect();return;}stopRoom();private126=help;currentUid=uid;const epoch=roomEpoch;
  const scoped=Campus123.teacher||help;
+ if(help&&Campus123.staff?.role==='admin'){
+  const active=()=>roomEpoch===epoch&&uid===currentUid&&private126;
+  helpTools134=StudioStudentChat.helpTools({
+   uid,log:$('messages'),active,blocked:()=>sending||sendingText131||deleting,
+   lock(value){deleting=value;if(value)replyText131.touch();setBusy();},
+   removed(ids){
+    replyText131.touch();
+    for(const id of ids)messages.delete(id);
+    renderMessages();
+    SystemGuides.write($('roomStatus'),messages.size?'최근 대화 '+messages.size+'개':'아직 대화가 없습니다.');
+   }
+  });
+  $('deleteRoom').after(helpTools134.bar);
+ }
  $('roomAccount').hidden=scoped;$('deleteRoom').hidden=scoped||!fullAdmin;
  $('workspace').classList.add('room-open');$('roomTitle').textContent=(help?helpRooms124:rooms)[uid]?.name||'익명 문의';$('roomEmpty').hidden=true;$('messages').hidden=false;$('messageViewport').hidden=false;$('composer').hidden=false;SystemGuides.write($('roomStatus'),'대화를 불러오는 중입니다.');setBusy();renderRooms();
  if(scoped){
