@@ -2897,7 +2897,12 @@ async function call(action,data={}){const end=StudioBusy120.begin();try{return a
 async function request(action,data={}){const user=App.auth.currentUser;if(!user)throw Error('관리자 로그인이 필요합니다.');const owner=user.uid,token=await user.getIdToken();
  const response=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action,idToken:token,...data}),signal:AbortSignal.timeout(90000)});
  if(!response.ok||response.type==='opaque')throw Error('관리자 서버 응답을 읽지 못했습니다. 임시 저장은 유지됩니다.');const value=await response.json();if(App.auth.currentUser?.uid!==owner)throw Error('로그인 계정이 변경되어 작업을 중단했습니다.');
- if(value.ok!==true){const error=Error(value.message||messages[value.code]||'서버 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.');error.code=value.code;throw error;}if(['studioSaveStudent','studioDeleteStart','studioDeleteMessages'].includes(action)||action==='studioDeleteStep'&&!value.result?.processing)invalidate();if(['studioPublish','studioRestoreVersion','studioSaveStudent','studioDeleteMessages','studioDeleteStart'].includes(action)||action==='studioDeleteStep'&&value.result?.status==='complete')App.cloud?.notify(data.uid||owner,true);return value.result;
+ if(value.ok!==true){const error=Error(value.message||messages[value.code]||'서버 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.');error.code=value.code;throw error;}
+ if(action==='studio123Send'&&value.result?.ticket130){
+  const body=JSON.stringify({action:'studio123Dispatch',idToken:token,ticket:value.result.ticket130});
+  void fetch(endpoint,{method:'POST',body,mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},keepalive:true}).catch(()=>{});
+ }
+ if(['studioSaveStudent','studioDeleteStart','studioDeleteMessages'].includes(action)||action==='studioDeleteStep'&&!value.result?.processing)invalidate();if(['studioPublish','studioRestoreVersion','studioSaveStudent','studioDeleteMessages','studioDeleteStart'].includes(action)||action==='studioDeleteStep'&&value.result?.status==='complete')App.cloud?.notify(data.uid||owner,true);return value.result;
 }
 // Short, account-scoped read cache. Mutations always use the authenticated server.
 const reads=new Map(),sections=new Map();let cacheEpoch=0;
@@ -3972,12 +3977,15 @@ window.Campus123=(()=>{
   const teacher=ui.teacher,solo=teacher&&help;
   const wrap=m('div','chat123'+(solo?' solo123':'')),side=m('aside','roster123'),panel=m('section','thread123'),find=input('이름 검색','search'),contacts=m('div'),top=m('div','head123'),name=m('strong','','대화 상대를 선택해 주세요.'),log=m('div','log123'),form=m('form','compose123'),body=m(solo?'input':'textarea'),files=input('첨부 파일','file'),previews=m('div','fileStrip123'),submit=m('button','','전송');
   let current='',data=[],seq=0,timer,stopped=false,sending=false,buffer=[],entries={},stamp='',pending,urls=[],refreshing=false;
-  let inquiryScroll125=null;
+  let inquiryScroll125=null,stopTyping131;
+  const helpText131=textOutbox131(log,false,active=>{
+   if(active)stopTyping131=StudioBusy120.begin();else{stopTyping131?.();stopTyping131=null;}
+  });
   function draw125(next,uid,initial=false){
    const incomingIds=Object.keys(next).filter(id=>!Object.hasOwn(entries,id)&&next[id].role!=='teacher');
    entries=next;
    if(solo)Inbox130.watch(log,uid,true);
-   const render=()=>historyLog(log,entries,uid,teacher?'teacher':'admin',initial);
+   const render=()=>{historyLog(log,entries,uid,teacher?'teacher':'admin',initial);helpText131.paint();};
    if(solo)inquiryScroll125.update(render,{incomingIds});else render();
   }
   const alive=()=>!stopped&&ctx.isActive();
@@ -3996,11 +4004,11 @@ window.Campus123=(()=>{
    }
   }
   async function refresh(){
-   const n=seq,uid=current;if(!uid||refreshing||!alive()||document.hidden)return;
+   const n=seq,uid=current,revision=helpText131.generation;if(!uid||refreshing||!alive()||document.hidden)return;
    refreshing=true;
    try{
     const result=await (stamp?check125:api)('Messages',{uid,help});
-    if(!alive()||n!==seq||sending)return;
+    if(!alive()||n!==seq||sending||revision!==helpText131.generation)return;
     const value=JSON.stringify(result.messages);
     if(stamp!==value){draw125(result.messages,uid,!stamp);stamp=value;}
     ctx.status(help?'담임 선생님과 관리자만 볼 수 있는 대화입니다.':'학생, 담임 선생님, 관리자가 함께 보는 대화입니다.');
@@ -4025,6 +4033,22 @@ window.Campus123=(()=>{
   }
   async function send(event){
    event.preventDefault();const text=body.value.trim(),uid=current;if(!uid||sending||(!text&&!buffer.length))return;
+   if(solo&&!buffer.length){
+    if(text.length>4000)return App.toast('한 번에 4,000자까지 보낼 수 있습니다.');
+    const id=crypto.randomUUID(),turn=seq;
+    body.value='';body.focus();
+    helpText131.enqueue({id,text,send(){
+     if(!alive()||turn!==seq||uid!==current)throw Error('문의 대상이 변경되었습니다.');
+     inquiryScroll125?.prepareOwnSend?.(id);
+     return check125('Send',{uid,help:true,messageId:id,text,images:[]});
+    },saved(r){
+     if(!alive()||turn!==seq)return;
+     draw125({...entries,[r.id]:r.message},uid);stamp=JSON.stringify(entries);
+     ctx.status('메시지를 전송했습니다.');
+    },error(e){inquiryScroll125?.cancelOwnSend?.(id);if(alive())ctx.status(e.message,true);}});
+    return;
+   }
+   if(helpText131.pending)return App.toast('앞선 메시지를 전송한 뒤 첨부파일을 보내 주세요.');
    sending=true;submit.disabled=true;form.inert=true;submit.textContent=solo?'…':'전송 중';
    try{
     if(!pending||pending.text!==text)pending={uid,help,messageId:crypto.randomUUID(),text};
@@ -4063,7 +4087,7 @@ window.Campus123=(()=>{
   else if(help&&alive()&&ui.helpUid){const target=ui.helpUid;ui.helpUid=null;if(data.some(x=>x.uid===target))await open(target);}
   let ticks=0;
   if(alive())timer=setInterval(async()=>{if(!alive()||document.hidden||sending)return;try{if(!solo&&++ticks%4===0)await directory(true);await refresh();}catch(e){if(alive())ctx.status(e.message,true);}},15000);
-  return {custom:true,hint:help?'담임 선생님과 관리자만 볼 수 있는 대화입니다.':'우리 반 학생에게 먼저 메시지를 보낼 수 있습니다.',destroy(){stopped=true;seq++;clearInterval(timer);window.removeEventListener('refresh-inbox130',refresh);inquiryScroll125?.dispose();clean();App.releaseImages(log);globalThis.InquiryPreview?.close();}};
+  return {custom:true,hint:help?'담임 선생님과 관리자만 볼 수 있는 대화입니다.':'우리 반 학생에게 먼저 메시지를 보낼 수 있습니다.',destroy(){stopped=true;seq++;helpText131.reset();clearInterval(timer);window.removeEventListener('refresh-inbox130',refresh);inquiryScroll125?.dispose();clean();App.releaseImages(log);globalThis.InquiryPreview?.close();}};
  }
  StudioAdmin.register('help',ctx=>chats(ctx,true));
 
@@ -4475,6 +4499,87 @@ window.Campus123=(()=>{
 
 </script>
 <script>
+// Only unconfirmed plain text stays here. Serialize commits so tapping Enter
+// rapidly cannot reorder messages. Retry always uses the original message ID.
+function textOutbox131(box,staff=false,busy=()=>{}){
+ const jobs=[];
+ let generation=0,session=0,running=false,held=false;
+ const warn=e=>{e.preventDefault();e.returnValue='';};
+ function lock(){
+  const active=running;
+  if(active===held)return;
+  held=active;
+  if(active)window.addEventListener('beforeunload',warn);else if(!jobs.length)window.removeEventListener('beforeunload',warn);
+  busy(active);
+ }
+ function node(tag,cls,value){
+  const el=document.createElement(tag);el.className=cls;el.textContent=value||'';return el;
+ }
+ function paint(){
+  if(!jobs.length)return;
+  const live=new Set(Array.from(box.querySelectorAll('[data-message-id]'),el=>el.dataset.messageId));
+  for(const j of jobs){
+   if(live.has(j.id)){
+    j.received=true;j.row.remove();
+    if(j.failed&&j===jobs[0])queueMicrotask(()=>{if(j===jobs[0]&&j.failed){drop(j);run();}});
+    continue;
+   }
+   box.append(j.row);
+   if(j.failed)continue;
+   j.stamp.textContent=j===jobs[0]?'전송 중':'대기 중';
+  }
+ }
+ function drop(j){
+  if(jobs[0]!==j)return;
+  jobs.shift();j.row.remove();generation++;
+ }
+ async function run(){
+  if(running)return;
+  const turn=session;running=true;lock();
+  try{
+   while(jobs.length){
+    const j=jobs[0];if(j.failed)break;
+    paint();
+    let result;
+    try{result=await j.send();}
+    catch(e){
+     if(j!==jobs[0])return;
+     if(j.received){drop(j);continue;}
+     j.failed=true;
+     j.stamp.style.cssText='max-width:45%;white-space:normal;line-height:1.7';j.stamp.textContent='전송 실패 ';
+     const retry=node('button','', '다시 보내기'),cancel=node('button','','취소');
+     for(const b of [retry,cancel]){
+      b.type='button';b.style.cssText='font:inherit;font-weight:600;padding:3px 6px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:6px;margin-inline-start:4px';
+     }
+     retry.onclick=()=>{if(jobs[0]===j){j.failed=false;j.stamp.style.cssText='';run();}};
+     cancel.onclick=()=>{drop(j);run();};
+     j.stamp.append(retry,cancel);j.error(e);break;
+    }
+    if(jobs[0]!==j)return;
+    drop(j);
+    try{j.saved(result);}catch{ /* A rendering failure must never resend a committed message. */ }
+   }
+  }finally{if(turn===session){running=false;lock();}}
+ }
+ function enqueue(j){
+  const row=node(staff?'article':'div',staff?'message msg-container admin msg-admin-container':'msg-row-user');
+  row.dataset.pendingId=j.id;
+  const bubble=node('div',staff?'bubble msg-bubble msg-admin':'chat-bubble chat-user',j.text);
+  const stamp=node('span',staff?'time msg-time':'msg-time');stamp.setAttribute('role','status');
+  if(staff){
+   const line=node('div','msg-row-admin'),content=node('div','msg-content');
+   content.append(bubble);line.append(stamp,content);row.append(line);
+  }else row.append(stamp,bubble);
+  bubble.style.whiteSpace='pre-wrap';
+  const follow=box.scrollHeight-box.scrollTop-box.clientHeight<110;
+  jobs.push({...j,row,stamp});generation++;paint();
+  if(follow)box.scrollTop=box.scrollHeight;
+  run();
+ }
+ return {enqueue,paint,get pending(){return jobs.length>0;},get generation(){return generation;},
+  reset(){session++;for(const j of jobs)j.row.remove();jobs.length=0;running=false;lock();window.removeEventListener('beforeunload',warn);generation++;}};
+}
+
 /* Workspace inbox. Read only confirmed, visible message IDs, never the entire room. */
 window.Inbox130=(()=>{
  const $=id=>document.getElementById(id),byView=view=>document.querySelector('.studio-home-menu [data-studio-view="'+view+'"]');
@@ -4689,6 +4794,8 @@ window.Inbox130=(()=>{
 const $ = id => document.getElementById(id);
 const sdk = window.App;
 const chatScroll = ChatScroll.create({container:$('messages'),button:$('messageJump')});
+let sendingText131=false;
+const replyText131=textOutbox131($('messages'),true,active=>{sendingText131=active;setBusy();});
 let authEpoch=0,roomEpoch=0,renderEpoch=0,currentUid=null,rooms={},roomRef=null,messageQuery=null,contactRef=null,connectionRef=null,roleRef=null,fullAdmin=false,files=[],previewUrls=[],sending=false,deleting=false,loadingOlder=false,hasOlder=false,pending=null;
 let messages=new Map(),liveKeys=new Set(),liveRoomKeys=new Set(),moreRooms=false,loadingRooms=false,roomLoaded=false;
 function textNode(tag,className,text){const node=document.createElement(tag);if(className)node.className=className;node.textContent=text;return node;}
@@ -4696,9 +4803,9 @@ function friendly(error){return sdk ? sdk.error(error) : '서비스 연결에 �
 function releaseImages(){if(sdk?.releaseImages)sdk.releaseImages($('messages'));}
 function clearPreview(){previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls=[];files=[];$('images').value='';$('previews').replaceChildren();$('previews').hidden=true;}
 let watchInbox126=null,private126=false,poll126=null,roster126=null,chatVersion126=0,loadingStaff126=0;
-function stopRoom(){delete $('messages').dataset.room;clearInterval(poll126);poll126=null;private126=false;globalThis.InquiryPreview?.close();roomEpoch++;renderEpoch++;if(contactRef)contactRef.off();contactRef=null;if(messageQuery)messageQuery.off();messageQuery=null;chatScroll.reset();roomLoaded=false;messages.clear();liveKeys.clear();releaseImages();$('messages').replaceChildren();currentUid=null;hasOlder=false;loadingOlder=false;pending=null;clearPreview();$('reply').value='';$('messages').hidden=true;$('messageViewport').hidden=true;$('composer').hidden=true;$('roomEmpty').hidden=false;$('deleteRoom').disabled=true;$('roomTitle').textContent='문의를 선택해 주세요';$('roomAccount').textContent='';SystemGuides.write($('roomStatus'),'');SystemGuides.write($('sendError'),'');$('workspace').classList.remove('room-open');}
+function stopRoom(){replyText131.reset();delete $('messages').dataset.room;clearInterval(poll126);poll126=null;private126=false;globalThis.InquiryPreview?.close();roomEpoch++;renderEpoch++;if(contactRef)contactRef.off();contactRef=null;if(messageQuery)messageQuery.off();messageQuery=null;chatScroll.reset();roomLoaded=false;messages.clear();liveKeys.clear();releaseImages();$('messages').replaceChildren();currentUid=null;hasOlder=false;loadingOlder=false;pending=null;clearPreview();$('reply').value='';$('messages').hidden=true;$('messageViewport').hidden=true;$('composer').hidden=true;$('roomEmpty').hidden=false;$('deleteRoom').disabled=true;$('roomTitle').textContent='문의를 선택해 주세요';$('roomAccount').textContent='';SystemGuides.write($('roomStatus'),'');SystemGuides.write($('sendError'),'');$('workspace').classList.remove('room-open');}
 function stopAll(){Inbox130.clear();watchInbox126=null;++chatVersion126;clearInterval(roster126);helpRooms124={};clearInterval(helpRefresh124);window.StudioAdmin?.stop();Campus123.clear();stopRoom();if(roleRef)roleRef.off();roleRef=null;fullAdmin=false;if(roomRef)roomRef.off();if(connectionRef)connectionRef.off();roomRef=null;connectionRef=null;rooms={};liveRoomKeys.clear();moreRooms=false;loadingRooms=false;$('roomList').replaceChildren();}
-let endChatWait120=null;function setBusy(){if((sending||deleting)&&!endChatWait120)endChatWait120=StudioBusy120.begin();if(!sending&&!deleting&&endChatWait120){endChatWait120();endChatWait120=null;}const locked=sending||deleting,attach=canAttachImages();CourseFeedback.gate($('send'),locked,sending?CourseFeedback.sendingText:'대화를 삭제하고 있어 답변을 보낼 수 없습니다.');CourseFeedback.sending($('send'),sending);$('reply').readOnly=deleting;$('images').disabled=locked||!attach;$('deleteRoom').disabled=locked||!currentUid||!fullAdmin||private126||Campus123.teacher;document.querySelector('.attach').setAttribute('aria-disabled',String(locked||!attach));document.querySelector('.attach').style.opacity=attach?'':'0.45';CourseFeedback.gate(document.querySelector('.attach'),locked||!attach,sending?CourseFeedback.sendingText:deleting?'대화를 삭제하고 있어 파일을 첨부할 수 없습니다.':'이 계정에는 첨부파일 전송 권한이 없습니다.');}
+let endChatWait120=null;function setBusy(){if((sending||sendingText131||deleting)&&!endChatWait120)endChatWait120=StudioBusy120.begin();if(!sending&&!sendingText131&&!deleting&&endChatWait120){endChatWait120();endChatWait120=null;}const locked=sending||deleting,attach=canAttachImages();CourseFeedback.gate($('send'),locked,sending?CourseFeedback.sendingText:'대화를 삭제하고 있어 답변을 보낼 수 없습니다.');CourseFeedback.sending($('send'),sending);$('reply').readOnly=deleting;$('images').disabled=locked||!attach;$('deleteRoom').disabled=locked||sendingText131||!currentUid||!fullAdmin||private126||Campus123.teacher;document.querySelector('.attach').setAttribute('aria-disabled',String(locked||!attach));document.querySelector('.attach').style.opacity=attach?'':'0.45';CourseFeedback.gate(document.querySelector('.attach'),locked||!attach,sending?CourseFeedback.sendingText:deleting?'대화를 삭제하고 있어 파일을 첨부할 수 없습니다.':'이 계정에는 첨부파일 전송 권한이 없습니다.');}
 function studentDisplayName(name){const value=String(name||'익명 문의');return /^\d{1,2}반\s+\d{1,2}번\s+/.test(value)?'1학년 '+value:value;}
 function canAttachImages(){return Boolean(sdk?.canAttachImages?.()??(fullAdmin||Campus123.teacher));}
 let helpRooms124={},helpRefresh124,readingHelp124=false;
@@ -4765,12 +4872,12 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 async function readRoom126(){
- const version=roomEpoch,uid=currentUid,help=private126;
+ const version=roomEpoch,uid=currentUid,help=private126,revision=replyText131.generation;
  if(!uid||(!help&&!Campus123.teacher)||$('workspace').hidden||document.hidden||sending||loadingStaff126===version)return;
  loadingStaff126=version;
  try{
   const data=await scoped126('Messages',{uid,help});
-  if(version!==roomEpoch||uid!==currentUid||sending)return;
+  if(version!==roomEpoch||uid!==currentUid||sending||revision!==replyText131.generation)return;
   const entries=Object.entries(data.messages||{});
   const incomingIds=entries.filter(([id,item])=>roomLoaded&&!messages.has(id)&&item.role!==(Campus123.teacher?'teacher':'admin')).map(([id])=>id);
   if(!roomLoaded||JSON.stringify(entries)!==JSON.stringify([...messages])){
@@ -4845,7 +4952,7 @@ function renderMessages(options={}){
   if(admin)row.append(time,content);else row.append(content,time);
   item.append(row);fragment.append(item);
  });
- container.replaceChildren(fragment);
+ container.replaceChildren(fragment);replyText131.paint();
  },options);
 }
 function watchRoomContact(uid,epoch){
@@ -4858,7 +4965,7 @@ function watchRoomContact(uid,epoch){
  },()=>{if(epoch===roomEpoch&&uid===currentUid)$('roomAccount').textContent='이메일 조회 실패';});
 }
 function openRoom(uid,help=false){
- if(sending||deleting||!Object.hasOwn(help?helpRooms124:rooms,uid)||help&&Campus123.teacher)return;
+ if(sending||sendingText131||deleting||!Object.hasOwn(help?helpRooms124:rooms,uid)||help&&Campus123.teacher)return;
  if(uid===currentUid&&private126===help){$('workspace').classList.add('room-open');chatScroll.refresh();Inbox130.inspect();return;}stopRoom();private126=help;currentUid=uid;const epoch=roomEpoch;
  const scoped=Campus123.teacher||help;
  $('roomAccount').hidden=scoped;$('deleteRoom').hidden=scoped||!fullAdmin;
@@ -4873,9 +4980,34 @@ $('images').addEventListener('change',event=>{if(sending||!canAttachImages())ret
 $('reply').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('composer').requestSubmit();}});
 async function persistReply(payload,request){
  if(!request.scoped)return InquiryTransport.call('inquirySend',{uid:request.uid,messageId:request.key,payload});
- return Campus123.api('Send',{uid:request.uid,help:request.help,messageId:request.key,text:request.text,images:request.images||[]});
+ return scoped126('Send',{uid:request.uid,help:request.help,messageId:request.key,text:request.text,images:request.images||[]});
 }
-$('composer').addEventListener('submit',async event=>{event.preventDefault();if(sending||deleting||!currentUid)return;const text=$('reply').value.trim(),uid=currentUid,epoch=authEpoch,room=roomEpoch,chosen=[...files];if(!text&&!chosen.length)return sdk.toast('보낼 답변을 입력하거나 첨부파일을 선택해 주세요.');sending=true;setBusy();renderPreview();SystemGuides.write($('sendError'),'');try{if(!pending||pending.uid!==uid||pending.text!==text||pending.files.length!==chosen.length||pending.files.some((f,i)=>f!==chosen[i]))pending={uid,text,files:chosen,scoped:Campus123.teacher||private126,help:private126,key:Campus123.teacher||private126?crypto.randomUUID():sdk.db.ref('v2/inquiries/'+uid).push().key,images:null};const request=pending;chatScroll.prepareOwnSend?.(request.key);if(!request.images)request.images=chosen.length?await sdk.uploadImages(uid,chosen,request.key):[];if(epoch!==authEpoch)throw new Error('로그인 계정이 변경되어 전송을 중단했습니다.');const payload={role:'admin',senderName:'개발자',text,timestamp:firebase.database.ServerValue.TIMESTAMP};if(request.images.length)payload.images=request.images;const sent=await persistReply(payload,request);
+$('composer').addEventListener('submit',async event=>{event.preventDefault();if(sending||deleting||!currentUid)return;const text=$('reply').value.trim(),uid=currentUid,epoch=authEpoch,room=roomEpoch,chosen=[...files];if(!text&&!chosen.length)return sdk.toast('보낼 답변을 입력하거나 첨부파일을 선택해 주세요.');
+if(!chosen.length){
+ if(text.length>4000)return sdk.toast('한 번에 4,000자까지 보낼 수 있습니다.');
+ const scoped=Campus123.teacher||private126,help=private126;
+ const id=scoped?crypto.randomUUID():sdk.db.ref('v2/inquiries/'+uid).push().key;
+ const request={uid,key:id,scoped,help,text,images:[]};
+ const payload={role:'admin',senderName:'개발자',text,timestamp:firebase.database.ServerValue.TIMESTAMP};
+ $('reply').value='';$('reply').focus();SystemGuides.write($('sendError'),'');
+ replyText131.enqueue({id,text,send(){
+  if(epoch!==authEpoch||uid!==currentUid||room!==roomEpoch)throw Error('문의 대상이 변경되었습니다.');
+  chatScroll.prepareOwnSend?.(id);return persistReply(payload,request);
+ },saved(sent){
+  if(epoch!==authEpoch||uid!==currentUid||room!==roomEpoch)return;
+  const message=sent.message||messages.get(id)||{...payload,timestamp:sent.timestamp||Date.now()};
+  if(!messages.has(id)){
+   messages.set(id,message);roomLoaded=true;renderMessages({initial:false});
+   SystemGuides.write($('roomStatus'),'최근 대화 '+messages.size+'개');
+  }
+  const record=(help?helpRooms124:rooms)[uid];
+  if(record&&Number(record.updatedAt||0)<=message.timestamp){record.lastText=text;record.updatedAt=message.timestamp;renderRooms();}
+  SystemGuides.write($('sendError'),'');
+ },error(e){chatScroll.cancelOwnSend?.(id);SystemGuides.write($('sendError'),friendly(e),true);}});
+ return;
+}
+if(replyText131.pending)return sdk.toast('앞선 메시지를 전송한 뒤 첨부파일을 보내 주세요.');
+sending=true;setBusy();renderPreview();SystemGuides.write($('sendError'),'');try{if(!pending||pending.uid!==uid||pending.text!==text||pending.files.length!==chosen.length||pending.files.some((f,i)=>f!==chosen[i]))pending={uid,text,files:chosen,scoped:Campus123.teacher||private126,help:private126,key:Campus123.teacher||private126?crypto.randomUUID():sdk.db.ref('v2/inquiries/'+uid).push().key,images:null};const request=pending;chatScroll.prepareOwnSend?.(request.key);if(!request.images)request.images=chosen.length?await sdk.uploadImages(uid,chosen,request.key):[];if(epoch!==authEpoch)throw new Error('로그인 계정이 변경되어 전송을 중단했습니다.');const payload={role:'admin',senderName:'개발자',text,timestamp:firebase.database.ServerValue.TIMESTAMP};if(request.images.length)payload.images=request.images;const sent=await persistReply(payload,request);
  if(currentUid===uid&&roomEpoch===room){
  if(request.scoped){
   messages.set(sent.id,sent.message);roomLoaded=true;renderMessages({initial:false});
