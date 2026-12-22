@@ -918,7 +918,6 @@ const CourseScreenSettings = (() => {
 .studio-shell .student-course input[type=checkbox]{appearance:none;position:relative;border:2px solid var(--line123);padding:0;border-radius:5px;background:transparent;width:19px;height:19px;display:grid;place-content:center;cursor:pointer;margin:0}
 .studio-shell .student-course input:checked{background:#2a52be;border-color:#2a52be}
 .studio-shell .student-course input:checked:after{content:'';width:5px;height:10px;transform:translateY(-1px) rotate(45deg);border:solid white;border-width:0 2px 2px 0}
-.studio-shell .fixed123 input[type=checkbox]:checked{background:#939eac;border-color:#939eac;cursor:not-allowed;opacity:1}
 .studio-shell .student-course:not(.fixed123):has(:checked){border-color:#769bea;background:var(--soft123)}
 .student-course em{display:grid;gap:4px;background:none!important;padding:0!important;align-self:center;flex:none}
 .student-course em span{border-radius:5px;background:var(--soft123);color:var(--accent123);font-size:11px;font-weight:650;text-align:center;padding:2px 6px}
@@ -979,11 +978,11 @@ const CourseScreenSettings = (() => {
 .rulePalette123{display:flex;gap:6px;overflow:auto;padding:12px 0;position:sticky;top:-18px;background:var(--canvas123);z-index:3}
 .rulePalette123 button{flex-shrink:0;cursor:grab}.ruleGroup123{margin-top:13px}.ruleGroup123 h3{font-size:16px}.ruleGroup123 p{margin:6px 0 12px}
 .numbers123{display:grid;gap:12px 22px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}.numbers123 input,.logic123 input[type=number]{width:78px}
-.foundation123,.multi123>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:6px}.foundation123 label,.multi123 label{display:flex;gap:7px;align-items:center;font-size:13px}
+.foundation123,:is(.multi123>div,.multi123 .fold-body139>div){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:6px}.foundation123 label,.multi123 label{display:flex;gap:7px;align-items:center;font-size:13px}
 .chain123{background:var(--canvas123);margin-top:12px}.chain123>.head123 input{flex:1;min-width:145px}.if123{display:grid;grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);align-items:start;gap:10px;margin-top:12px}.if123>b{text-align:center;color:var(--accent123);font-size:22px}
 .logic123{background:var(--paper123);border:1px solid var(--line123);border-left:5px solid #4776d7;padding:12px;min-width:0;border-radius:10px;overflow:auto;display:grid;gap:10px}
 .logic123 .logic123{border-left-color:#15866f;background:var(--canvas123)}.logic123[data-op=or]{border-left-color:#ae7609}.logic123[data-op=not]{border-left-color:#ba5266}
-.logic123 select{max-width:100%;font-size:13px}.plug123{cursor:grab;color:var(--accent123);font-size:19px}.multi123{font-size:13px;min-width:0}.multi123 summary{cursor:pointer;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.multi123>div{padding:9px;max-height:190px;overflow:auto}.multi123 input[type=search]{grid-column:1/-1}
+.logic123 select{max-width:100%;font-size:13px}.plug123{cursor:grab;color:var(--accent123);font-size:19px}.multi123{font-size:13px;min-width:0}.multi123 summary{cursor:pointer;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}:is(.multi123>div,.multi123 .fold-body139>div){padding:9px;max-height:190px;overflow:auto}.multi123 input[type=search]{grid-column:1/-1}
 .pairLine123{margin:7px 0;padding:7px 10px;border-radius:8px;background:var(--canvas123);font-size:13px}.pairLine123 span{margin-right:auto}.pairLine123 b{color:var(--accent123)}
 @media(max-width:900px){.studio-home-menu{gap:10px}.studio-home-menu>button{padding:16px;min-height:168px}.studio-menu-title{font-size:17px}.studio-home-content{padding-inline:16px}.planTop123 .carry123{margin-left:0}}
 @media(max-width:730px){
@@ -1141,7 +1140,11 @@ html[data-staff=teacher] .studio-home-menu{grid-template-columns:repeat(2,minmax
 .studio-shell .student-course.off123{background:var(--paper123);filter:grayscale(.65);opacity:.48;cursor:not-allowed}
 .studio-shell .student-course.off123 input{cursor:not-allowed}
 .studio-shell .student-course input[type=checkbox]:checked{background:#2a52be;border-color:#2a52be}
-.studio-shell .student-course.fixed123 input[type=checkbox]:checked{background:#8b95a1;border-color:#8b95a1;cursor:default;opacity:1}
+:is(.studio-shell,.history-screen) .student-course.fixed123 input[type=checkbox]:checked{background:#bfc8d3;border-color:#bfc8d3;cursor:default;opacity:1}
+.history-screen .student-course.fixed123 input[type=checkbox]:checked{appearance:none;display:grid;place-items:center;padding:0;border:2px solid #bfc8d3;border-radius:5px}
+.history-screen .student-course.fixed123 input[type=checkbox]:checked:after{content:'';width:5px;height:10px;transform:translateY(-1px) rotate(45deg);border:solid white;border-width:0 2px 2px 0}
+.fold139{display:grid;grid-template-rows:1fr;min-width:0}
+.fold139>.fold-body139{display:flow-root;min-width:0;min-height:0;overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
  .studio-shell .student-detail .student-course,.studio-shell .student-detail .student-course input[type=checkbox]{transition:opacity .24s ease-in-out,filter .24s ease-in-out,background-color .24s ease-in-out,border-color .24s ease-in-out}
  .studio-shell .student-course input:after{content:'';width:5px;height:10px;transform:translateY(-1px) rotate(45deg);border:solid white;border-width:0 2px 2px 0;opacity:0;transition:opacity .18s}
@@ -1189,7 +1192,7 @@ html[data-staff=teacher] .studio-home-menu{grid-template-columns:repeat(2,minmax
  .account-head133+.student-columns .student-row{padding-block:8px}
 }
 
-.student-conversation>.help-tools134{margin:8px 12px}
+.student-conversation .help-tools134{margin:8px 12px}
 .room-header>.help-tools134{margin:0 0 0 auto;max-width:100%}
 .room-header .help-tools134 button{padding:8px 12px;border-radius:8px;border:1px solid var(--line123);background:var(--paper123);color:var(--accent123);line-height:1.4;cursor:pointer;max-width:100%;flex-shrink:1}
 .room-header .help-tools134 .studio-danger{background:#b42331;color:white;border-color:transparent}
@@ -3834,8 +3837,21 @@ StudioAdmin.register('notices',async ctx=>{
   const reset=make('button','studio-secondary','선택 요소의 배치·색상 초기화');reset.disabled=!editing;reset.onclick=()=>commit(()=>{if(selectedItem())selectedItem().styles={};else delete current().styles[part];});inspector.append(reset);
  }
  function onKey(event){if(previewing||!ctx.isActive()||event.target.matches('input,textarea,select,[contenteditable]')||document.querySelector('dialog[open]'))return;if((event.ctrlKey||event.metaKey)&&['c','v','z'].includes(event.key.toLowerCase())){event.preventDefault();const key=event.key.toLowerCase();if(key==='c')copy();if(key==='v')paste();if(key==='z'&&editing){const from=event.shiftKey?redo:undo,to=event.shiftKey?undo:redo;if(from.length){to.push(M.clone(data));data=from.pop();renderBoard();renderInspector();ctx.changed();}}}}
- window.addEventListener('keydown',onKey);renderBoard();renderInspector();
- return{loadVersion(snapshot){const next=M.notices(JSON.parse(snapshot.dataJSON));undo.push(M.clone(data));redo=[];data=next;selected=data[0]?.id||null;editing=true;showPreview(false);renderBoard();renderInspector();},get previewing(){return previewing;},showPreview,get editing(){return editing;},setEditing(value){editing=value;renderInspector();},dirty,hasSelection:()=>Boolean(current()),draft:scope?null:()=>({data,base,editing}),add,remove,discard(){data=JSON.parse(base.dataJSON);editing=false;selected=data[0]?.id||null;part='box';undo=[];redo=[];renderBoard();renderInspector();},viewport(value){const modeChanged=M.breakpoint(width)!==M.breakpoint(value.width);width=value.width;if(previewing)simulator?.viewport(value);else{renderBoard();if(modeChanged)renderInspector();}},async save(){const result=scope?await Campus123.api('NewsSave',{room:scope,data:M.notices(data),expectedRevision:base.revision}):await StudioAPI.call('studioPublish',{kind:'notices',data:M.notices(data),expectedRevision:base.revision});base={revision:result.record.revision,dataJSON:M.canonical(M.notices(JSON.parse(result.record.dataJSON)))};data=JSON.parse(base.dataJSON);undo=[];redo=[];renderBoard();},destroy(){panelResize.destroy();dragCleanups.forEach(clean=>clean());observer.disconnect();simulator?.destroy();window.removeEventListener('keydown',onKey);}};
+ function syncTitle139(){
+  if(scope||editing||!ctx.isActive())return;
+  const label=document.getElementById('release124')?.textContent;
+  if(!/^Ver\. 1\.\d+$/.test(label||''))return;
+  let changed=false;
+  for(const n of data){
+   if(!/업데이트/.test(n.title))continue;
+   const title=n.title.replace(/(^|[^\d.])(?:ver\.?\s*|v\s*)?1\.\d+(?![.\d])/i,(_,prefix)=>prefix+label);
+   if(title!==n.title){n.title=title;changed=true;}
+  }
+  if(changed){base={...base,dataJSON:M.canonical(data)};renderBoard();renderInspector();}
+ }
+ window.addEventListener('studio-release139',syncTitle139);
+ window.addEventListener('keydown',onKey);renderBoard();renderInspector();syncTitle139();
+ return{loadVersion(snapshot){const next=M.notices(JSON.parse(snapshot.dataJSON));undo.push(M.clone(data));redo=[];data=next;selected=data[0]?.id||null;editing=true;showPreview(false);renderBoard();renderInspector();},get previewing(){return previewing;},showPreview,get editing(){return editing;},setEditing(value){editing=value;renderInspector();},dirty,hasSelection:()=>Boolean(current()),draft:scope?null:()=>({data,base,editing}),add,remove,discard(){data=JSON.parse(base.dataJSON);editing=false;selected=data[0]?.id||null;part='box';undo=[];redo=[];syncTitle139();renderBoard();renderInspector();},viewport(value){const modeChanged=M.breakpoint(width)!==M.breakpoint(value.width);width=value.width;if(previewing)simulator?.viewport(value);else{renderBoard();if(modeChanged)renderInspector();}},async save(){const result=scope?await Campus123.api('NewsSave',{room:scope,data:M.notices(data),expectedRevision:base.revision}):await StudioAPI.call('studioPublish',{kind:'notices',data:M.notices(data),expectedRevision:base.revision});base={revision:result.record.revision,dataJSON:M.canonical(M.notices(JSON.parse(result.record.dataJSON)))};data=JSON.parse(base.dataJSON);undo=[];redo=[];renderBoard();},destroy(){window.removeEventListener('studio-release139',syncTitle139);panelResize.destroy();dragCleanups.forEach(clean=>clean());observer.disconnect();simulator?.destroy();window.removeEventListener('keydown',onKey);}};
 });})();
 
 (()=>{'use strict';const M=StudioModel;
@@ -4047,22 +4063,40 @@ window.Campus123=(()=>{
    }else apply();
   }catch{apply();}finally{delete root.dataset.themeTransition;}
  }
- const slides124=new WeakMap();
+ // Animate the content only, so the disclosure stays clickable during a slide.
+ // A grid track follows the height of asynchronously inserted messages, tools and images.
+ const folds139=new WeakMap();
  document.addEventListener('click',event=>{
-  const title=event.target.closest?.('.student-semester>summary');
-  if(!title||event.defaultPrevented)return;
-  const box=title.parentElement,grid=box.querySelector('.student-course-grid');
-  if(!grid||!grid.animate||reduced124.matches)return;
+  const summary=event.target.closest?.(':is(.student-semester,.student-conversation,.multi123,.history-menu138 details)>summary');
+  if(!summary||event.defaultPrevented||event.target.closest('button,a,input,select,textarea'))return;
+  const box=summary.parentElement,prior=folds139.get(box);
+  if(!box.animate||(!prior&&reduced124.matches))return;
   event.preventDefault();
-  const prior=slides124.get(grid),opening=prior?!prior.opening:!box.open;
-  const from=box.open?grid.getBoundingClientRect().height:0,alpha=box.open?Number(getComputedStyle(grid).opacity):.35;
-  prior?.motion.cancel();box.open=true;grid.inert=!opening;grid.style.overflow='hidden';
-  const motion=grid.animate([{height:from+'px',opacity:alpha},{height:(opening?grid.scrollHeight:0)+'px',opacity:opening?1:.35}],{duration:400,easing:'cubic-bezier(0.2, 0.8, 0.2, 1)',fill:'both'});
-  slides124.set(grid,{motion,opening});
-  motion.finished.then(()=>{
-   if(slides124.get(grid)?.motion!==motion)return;
-   box.open=opening;grid.inert=false;grid.style.overflow='';slides124.delete(grid);motion.cancel();
-  },()=>{});
+  if(prior){
+   prior.opening=!prior.opening;prior.panel.inert=!prior.opening;
+   prior.motion.reverse();
+   // A reversed close never fires a second native toggle. Re-read the on-demand thread.
+   if(prior.opening&&box.matches('.teacher-detail133 .student-conversation')&&box.querySelector('.student-chat-log')?.childElementCount)void box.ontoggle?.();
+   return;
+  }
+  const opening=!box.open;
+  let panel=box.querySelector(':scope > .fold139');
+  if(!panel){
+   panel=m('section','fold139');
+   const body=m('div','fold-body139');
+   while(summary.nextSibling)body.append(summary.nextSibling);
+   panel.append(body);box.append(panel);
+  }
+  box.open=true;panel.inert=!opening;
+  const frames=[{gridTemplateRows:'0fr',opacity:.35},{gridTemplateRows:'1fr',opacity:1}];
+  const motion=panel.animate(opening?frames:frames.reverse(),{duration:400,easing:'cubic-bezier(0.2, 0.8, 0.2, 1)',fill:'both'});
+  const state={opening,panel,motion};folds139.set(box,state);
+  function settle(){
+   if(folds139.get(box)!==state)return;
+   folds139.delete(box);box.open=state.opening;panel.inert=false;
+   motion.onfinish=motion.oncancel=null;motion.cancel();
+  }
+  motion.onfinish=motion.oncancel=settle;
  });
  function paintTheme(dark){
   document.documentElement.dataset.theme=dark?'dark':'light';
@@ -4079,6 +4113,7 @@ window.Campus123=(()=>{
   const tag=$('release124'),n=Number(number);
   if(!Number.isInteger(n)||n<1||n<Number(tag.dataset.number||0))return;
   tag.textContent='Ver. 1.'+String(n).padStart(2,'0');tag.dataset.number=String(n);tag.hidden=false;
+  window.dispatchEvent(new CustomEvent('studio-release139',{detail:tag.textContent}));
  }
  if(!App.demo)CourseScreenSettings.watch(record=>showVersion124(record?.latestVersion124));
  function setup(staff){
