@@ -3874,6 +3874,28 @@ window.Campus123=(()=>{
  const $=id=>document.getElementById(id),m=StudioAdmin.make,modal=StudioAdmin.modal,api=(name,data)=>StudioAPI.call('studio123'+name,data);
  const ui={staff:null,room:'',limits:{g1:12,g2:12},get teacher(){return this.staff?.role==='teacher';},get assigned(){return this.teacher?'g'+this.staff.grade+'c'+this.staff.classNum:'';}};
  const check125=(name,data)=>App.demo?api(name,data):StudioAPI.background('studio123'+name,data);
+ // Use the signed-in Firebase app, not the course data adapter. No writes or bulk room reads.
+ async function firebaseHelp136(uid=null){
+  const actor=App.auth.currentUser?.uid,staff=ui.staff;
+  const current=()=>actor&&App.auth.currentUser?.uid===actor&&staff===ui.staff&&staff?.role==='admin'&&staff.uid===actor;
+  if(App.demo||!current()||uid!==null&&(typeof uid!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(uid)))return;
+  let timer;
+  try{
+   const ref=App.directoryDB125.ref(uid===null?'private/helpIndex123':'private/help123/'+uid);
+   const snap=await Promise.race([ref.get(),new Promise(resolve=>{timer=setTimeout(resolve,2400);})]);
+   if(!snap||!current())return;
+   const value=snap.val();
+   if(value===null)return {};
+   if(value&&typeof value==='object')return value;
+  }catch(e){/* The original authenticated read below still checks the role and room. */}
+  finally{clearTimeout(timer);}
+ }
+ async function helpList136(){
+  const staff=ui.staff;
+  const index=await firebaseHelp136();
+  if(!staff||ui.staff!==staff||staff.role!=='admin'||staff.uid!==App.auth.currentUser?.uid)throw Error('관리자 로그인이 필요합니다.');
+  return index??check125('HelpList');
+ }
  // Retry only the initial, read-only teacher inquiry request. Never replay a send or deletion.
  async function readHelp135(uid,active,first=true){
   const user=App.auth.currentUser,staff=ui.staff;
@@ -3881,6 +3903,11 @@ window.Campus123=(()=>{
   if(!live()||!['admin','teacher'].includes(staff.role)||staff.role==='teacher'&&uid!==user.uid||typeof uid!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(uid))throw Error('문의 대상을 확인할 수 없습니다.');
   const body={uid,help:true};
   if(App.demo)return api('Messages',body);
+  if(staff.role==='admin'){
+   const messages=await firebaseHelp136(uid);
+   if(!live())return null;
+   if(messages!==undefined)return {messages};
+  }
   if(!first)return check125('Messages',body);
   const waits=[3800,7500,14000];
   for(let i=0;i<waits.length;i++){
@@ -4071,7 +4098,7 @@ window.Campus123=(()=>{
   const resize=StudioSidebarResize.attach(columns,side,{key:'students',label:'선생님 목록 너비 조절',make:m,min:200,reserve:()=>300});
   let data,teachers=[],current=null,editor=null,stopped=false,sequence=0;
   const alive=()=>!stopped&&ctx.isActive()&&ui.staff?.role==='admin'&&App.auth.currentUser?.uid===ctx.user.uid;
-  const title=t=>t.grade+'학년 '+t.classNum+'반 '+t.name+' 선생님';
+  const title=t=>t.inquiryTitle||t.grade+'학년 '+t.classNum+'반 '+t.name+' 선생님';
   const dirty=()=>{
    if(!editor||!current)return false;
    const v=editor.read();return v.name!==current.name||v.grade!==+current.grade||v.classNum!==+current.classNum;
@@ -4081,7 +4108,7 @@ window.Campus123=(()=>{
    const query=search.value.trim().toLowerCase().replace(/\s/g,'');
    const shown=teachers.filter(t=>(title(t)+t.email).toLowerCase().replace(/\s/g,'').includes(query));
    list.replaceChildren();
-   count.textContent=query?'검색 결과 '+shown.length+'명':'선생님 계정 '+teachers.length+'명';
+   count.textContent=query?'검색 결과 '+shown.length+'명':teachers[0]?.inquiryTitle?'선생님 문의 '+teachers.length+'건':'선생님 계정 '+teachers.length+'명';
    for(const t of shown){
     const row=button('',async()=>{
      if(t.uid===current?.uid)return;
@@ -4089,8 +4116,9 @@ window.Campus123=(()=>{
      if(alive())show(t);
     },'student-row');
     row.setAttribute('aria-pressed',String(t.uid===current?.uid));
-    row.append(m('span','',title(t)),m('span','studio-muted',t.email));
-    if(t.year!==data.year)row.append(m('span','studio-muted',t.year+'학년도 · 권한 만료'));
+    row.append(m('span','',title(t)));
+    if(!t.inquiryTitle)row.append(m('span','studio-muted',t.email));
+    if(!t.inquiryTitle&&t.year!==data.year)row.append(m('span','studio-muted',t.year+'학년도 · 권한 만료'));
     list.append(row);
    }
    if(!shown.length)list.append(m('p','studio-muted',teachers.length?'검색 결과가 없습니다.':'등록된 선생님 계정이 없습니다.'));
@@ -4100,7 +4128,9 @@ window.Campus123=(()=>{
    detail.replaceChildren();detail.scrollTop=0;directory();ctx.refresh();
    if(!t){detail.append(m('p','studio-muted','선생님 계정 관리에서 담임을 등록하면 여기에 표시됩니다.'));return;}
    const summary=m('div','student-account');summary.append(m('strong','',title(t)));
-   if(t.year===data.year){
+   if(t.inquiryTitle){
+    summary.append(m('p','studio-muted','계정 정보를 불러오지 못해 문의 대화만 표시합니다.'),button('다시 불러오기',load,'studio-secondary'));detail.append(summary);
+   }else if(t.year===data.year){
     summary.append(m('p','',t.year+'학년도 담임 선생님'));detail.append(summary);
     editor=form(t,true);detail.append(editor.box);
     editor.box.addEventListener('input',e=>{if(e.target.tagName==='INPUT')ctx.refresh();});
@@ -4146,7 +4176,19 @@ window.Campus123=(()=>{
     data=team;ui.limits=data.limits;
     teachers=ordered(data);
     search.disabled=false;show(teachers[0]||null);
-   }catch(e){if(alive()){count.textContent=e.message;list.append(button('다시 불러오기',load,'studio-secondary'));}}
+   }catch(e){
+    if(!alive())return;
+    if(!['invalid-auth','studio-forbidden'].includes(e.code)){
+     const index=await firebaseHelp136();
+     if(!alive())return;
+     if(index&&Object.keys(index).length){
+      teachers=Object.entries(index).map(([uid,r])=>({uid,inquiryTitle:r.name||'선생님 문의',email:''}))
+       .sort((a,b)=>title(a).localeCompare(title(b),'ko',{numeric:true}));
+      search.disabled=false;show(teachers[0]);return;
+     }
+    }
+    count.textContent=e.message;list.append(button('다시 불러오기',load,'studio-secondary'));
+   }
   }
   search.oninput=directory;void load();
   return {alwaysEditing:true,editing:true,hint:'선생님의 이름과 담당 학급을 수정할 수 있습니다. 저장하면 해당 학급의 접근 권한도 함께 변경됩니다.',
@@ -4459,7 +4501,7 @@ window.Campus123=(()=>{
    });b.setAttribute('aria-pressed',String(scope===key));bar.append(b);
   }
  }
- return Object.assign(ui,{access126,readHelp135,setup,guest,decorate,notices,api,m,button,field,select,input,label,accountHeader,clear(){clearInterval(watcher);ui.staff=null;ui.helpUid=null;ui.room='';$('guest123').replaceChildren();}});
+ return Object.assign(ui,{access126,readHelp135,helpList136,setup,guest,decorate,notices,api,m,button,field,select,input,label,accountHeader,clear(){clearInterval(watcher);ui.staff=null;ui.helpUid=null;ui.room='';$('guest123').replaceChildren();}});
 })();
 
 
@@ -5136,7 +5178,7 @@ async function refreshHelp124(){
  const epoch=authEpoch,revision=helpRevision134;
  try{
   readingHelp124=true;
-  const result=await (App.demo?Campus123.api('HelpList'):StudioAPI.background('studio123HelpList'));
+  const result=await Campus123.helpList136();
   if(revision===helpRevision134&&epoch===authEpoch&&Campus123.staff?.role==='admin'&&!$('workspace').hidden){helpRooms124=result||{};renderRooms();if(roomRef)SystemGuides.write($('listStatus'),'문의 '+(Object.keys(rooms).length+Object.keys(helpRooms124).length)+'개 · 실시간 갱신 중');}
  }catch(e){if(epoch===authEpoch)SystemGuides.write($('listStatus'),e.message,true);}
  finally{readingHelp124=false;}
