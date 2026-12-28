@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2A52BE">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js">
+<link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js">
+<link rel="preconnect" href="https://gimpo-course-db.gimporeport0310.workers.dev" crossorigin>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./inquiry-192.png">
 <title>김포고 수강신청 - 관리자·선생님 작업 공간</title>
@@ -752,7 +757,7 @@ const CourseScreenSettings = (() => {
     if(ref)return;
     let db;
     try{db=window.firebase?.app?.().database?.();}catch{}
-    if(!db&&App.auth?.currentUser)db=App.db;
+    if(!db&&App.auth?.currentUser)db=App.directoryDB125||App.db;
     if(!db)return;
     const source=db.ref(path);ref=source;
     const success=snap=>{
@@ -1493,7 +1498,6 @@ return{create,Snapshot,ordered,pushKey};
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
 <script>(function (root, factory) {
   'use strict';
   const helper=factory();
@@ -1604,11 +1608,11 @@ window.App = (() => {
   function error(e){const c=String(e?.code||''); if(c.includes('permission-denied')||c.includes('PERMISSION_DENIED'))return '접근 권한이 없습니다. 로그인 상태와 Firebase 보안 규칙을 확인해주세요.';if(c.includes('unauthenticated'))return '로그인이 필요합니다.';if(c.includes('resource-exhausted'))return '요청 한도에 도달했습니다. 잠시 후 다시 이용해주세요.';if(c.includes('popup-closed'))return '로그인 창이 닫혔습니다.';if(c.includes('credential')||c.includes('wrong-password')||c.includes('user-not-found'))return '이메일 또는 비밀번호를 확인해주세요.';if(c.includes('email-already'))return '이미 가입된 이메일입니다.';if(c.includes('network')||c.includes('unavailable'))return '서버에 연결할 수 없습니다. 연결 상태를 확인해주세요.';return e?.message||'요청을 처리하지 못했습니다. 다시 시도해주세요.';}
   const cache={read(key,fallback=null){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}},write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast('기기 저장 공간에 접근할 수 없습니다. 창을 닫기 전에 저장 상태를 확인해주세요.');return false;}},remove(key){try{localStorage.removeItem(key);}catch{}}};
   const demo=new URLSearchParams(location.search).get('demo')==='1';
-  const api={config,toast,error,cache,demo,offline:demo||!window.firebase||!firebase.auth||!firebase.database||!firebase.storage||!firebase.functions,isMember:u=>Boolean(u&&!u.isAnonymous),releaseImages(container){container?.querySelectorAll('img,a[href]').forEach(node=>{const url=node.tagName==='IMG'?node.src:node.href;if(url.startsWith('blob:'))URL.revokeObjectURL(url);});}};
+  const api={config,toast,error,cache,demo,offline:demo||!window.firebase||!firebase.auth||!firebase.database||!firebase.storage,isMember:u=>Boolean(u&&!u.isAnonymous),releaseImages(container){container?.querySelectorAll('img,a[href]').forEach(node=>{const url=node.tagName==='IMG'?node.src:node.href;if(url.startsWith('blob:'))URL.revokeObjectURL(url);});}};
   if(api.offline){if(!demo)api.initializationError={code:'sdk/unavailable',message:'Firebase 연결 모듈을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해주세요.'};api.auth={currentUser:null,onAuthStateChanged(fn){queueMicrotask(()=>fn(null));return ()=>{};}};api.ready=Promise.resolve(null);return api;}
   let adminMarkerStorage;try{adminMarkerStorage=window.localStorage;}catch{}
   const adminSession=GimpoAdminSession.initialize({firebase,config,storage:adminMarkerStorage,registerDevice:GimpoAdminSession.registrationRequested(location.search),onWarning:toast});
-  api.auth=adminSession.auth;api.db=adminSession.app.database();api.directoryDB125=api.db;if(window.COURSE_CLOUDFLARE_URL){api.cloud=CourseCloud.create({auth:api.auth,endpoint:window.COURSE_CLOUDFLARE_URL,site:'admin',primaryURL:config.databaseURL});api.db=api.cloud.primary;}api.storage=adminSession.app.storage();api.functions=adminSession.app.functions('asia-northeast3');api.ready=adminSession.ready;
+  api.auth=adminSession.auth;api.db=adminSession.app.database();api.directoryDB125=api.db;if(window.COURSE_CLOUDFLARE_URL){api.cloud=CourseCloud.create({auth:api.auth,endpoint:window.COURSE_CLOUDFLARE_URL,site:'admin',primaryURL:config.databaseURL});api.db=api.cloud.primary;}api.storage=adminSession.app.storage();api.ready=adminSession.ready;
   api.deviceRegistrationAllowed=()=>adminSession.persistent&&api.auth.currentUser?.isAnonymous===true;
   api.retryAuthentication=()=>api.ready.then(()=>api.auth.currentUser);
   api.signInGoogle=adminSession.signInGoogle;api.signInEmail=adminSession.signInEmail;api.signOut=adminSession.signOut;
@@ -3111,7 +3115,7 @@ async function request(action,data={},readTimeout){const user=App.auth.currentUs
   const body=JSON.stringify({action:'studio123Dispatch',idToken:token,ticket:value.result.ticket130});
   void fetch(endpoint,{method:'POST',body,mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},keepalive:true}).catch(()=>{});
  }
- if(['studioSaveStudent','studioDeleteStart','studioDeleteMessages'].includes(action)||action==='studioDeleteStep'&&!value.result?.processing)invalidate();if(['studioPublish','studioRestoreVersion','studioSaveStudent','studioDeleteMessages','studioDeleteStart'].includes(action)||action==='studioDeleteStep'&&value.result?.status==='complete')App.cloud?.notify(data.uid||owner,true);return value.result;
+ if(['studioSaveStudent','studioDeleteStart','studioDeleteMessages','studioClassReset145'].includes(action)||action==='studioDeleteStep'&&!value.result?.processing)invalidate();if(['studioPublish','studioRestoreVersion','studioSaveStudent','studioDeleteMessages','studioDeleteStart'].includes(action)||action==='studioDeleteStep'&&value.result?.status==='complete')App.cloud?.notify(data.uid||owner,true);return value.result;
 }
 // Short, account-scoped read cache. Mutations always use the authenticated server.
 const reads=new Map(),sections=new Map();let cacheEpoch=0;
@@ -3129,7 +3133,7 @@ function section(kind){
  if(!['course','notices'].includes(kind))return Promise.reject(Error('지원하지 않는 편집 자료입니다.'));
  const uid=App.auth.currentUser?.uid;if(!uid)return Promise.reject(Error('관리자 로그인이 필요합니다.'));const key=uid+':'+kind,existing=sections.get(key);if(existing)return existing.snapshot?Promise.resolve(existing.snapshot):existing.promise;
  if(kind==='course')return CourseScreenSettings.current();
- const ref=App.db.ref('v2/siteContent/'+kind),entry={ref,listener:null,snapshot:null};sections.set(key,entry);
+ const ref=(App.directoryDB125||App.db).ref('v2/siteContent/'+kind),entry={ref,listener:null,snapshot:null};sections.set(key,entry);
  entry.promise=new Promise((resolve,reject)=>{entry.listener=ref.on('value',snapshot=>{entry.snapshot=snapshot;resolve(snapshot);},error=>{if(sections.get(key)===entry){sections.delete(key);ref.off('value',entry.listener);}reject(error);});});return entry.promise;
 }
 function reset(){invalidate();for(const entry of sections.values())entry.ref.off('value',entry.listener);sections.clear();}
@@ -3343,9 +3347,11 @@ window.StudioVersions={draft:(kind,data,base,site='grade1',guideScope=null)=>pre
 (()=>{'use strict';
 let viewState=null,owner=null,epoch=0,ready=false,error=null,directory=null,rows=new Map(),subscriptions=new Map(),observers=new Set(),pending=new Set(),removed=new Set(),queued=false;
 const clone=value=>JSON.parse(JSON.stringify(value)),settled=()=>ready&&[...rows.values()].every(row=>row.loaded),snapshot=()=>({students:[...rows.values()].filter(row=>row.loaded).map(clone),ready:settled(),error,serverNow:Date.now()});
-function flush(){queued=false;const change={ready:settled(),error,serverNow:Date.now(),upserts:[...pending].map(uid=>rows.get(uid)).filter(row=>row?.loaded).map(clone),removed:[...removed]};pending.clear();removed.clear();for(const observer of observers)observer(change);}
+function flush(){queued=false;if(!observers.size){pending.clear();removed.clear();return;}const change={ready:settled(),error,serverNow:Date.now(),upserts:[...pending].map(uid=>rows.get(uid)).filter(row=>row?.loaded).map(clone),removed:[...removed]};pending.clear();removed.clear();for(const observer of observers)observer(change);}
 function notify(uid,gone=false){if(uid)(gone?removed:pending).add(uid);if(!queued){queued=true;const version=epoch;(document.hidden?queueMicrotask:requestAnimationFrame)(()=>{if(epoch===version)flush();});}}
-async function hash(profile){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(StudioModel.canonical(profile)));return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+let nullHash147;
+function hash(profile){return profile==null?(nullHash147??=digestProfile147(null)):digestProfile147(profile);}
+async function digestProfile147(profile){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(StudioModel.canonical(profile)));return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');}
 function detach(uid){subscriptions.get(uid)?.forEach(({ref,event,fn})=>ref.off(event,fn));subscriptions.delete(uid);rows.delete(uid);pending.delete(uid);notify(uid,true);}
 function attach(meta,version){meta={email:'',createdAt:null,providers:[],disabled:false,...meta};const uid=meta.uid;if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)||uid===owner)return;
  if(rows.has(uid)){const row=rows.get(uid);Object.assign(row,{linkedTeacher125:false},meta);notify(uid);return;}
@@ -3364,7 +3370,7 @@ function start(user){if(owner===user.uid)return;stop();owner=user.uid;const vers
  directory.once('value').then(snap=>{if(version!==epoch)return;ready=true;notify();if(!snap.exists())StudioAPI.call('studioSyncDirectory').catch(fail);},fail);
 }
 function stop(){epoch++;viewState=null;directory?.off();directory=null;for(const uid of [...subscriptions.keys()])detach(uid);rows.clear();pending.clear();removed.clear();queued=false;owner=null;ready=false;error=null;observers.clear();}
-window.StudioStudents={start,stop,snapshot,getView(uid){return owner===uid?clone(viewState):null;},saveView(uid,value){if(owner===uid)viewState=clone(value);},watch(fn){observers.add(fn);fn({...snapshot(),initial:true,upserts:[],removed:[]});return()=>observers.delete(fn);}};
+window.StudioStudents={start,stop,snapshot,getView(uid){return owner===uid?clone(viewState):null;},saveView(uid,value){if(owner===uid)viewState=clone(value);},watch(fn,initial){observers.add(fn);fn({...(initial||snapshot()),initial:true,upserts:[],removed:[]});return()=>observers.delete(fn);}};
 })();
 
 (()=>{'use strict';
@@ -3377,7 +3383,11 @@ StudioSidebarResize.attach(document.querySelector('.report-columns'),document.qu
 function status(text,error=false){SystemGuides.write($('studioStatus'),text,error);$('studioStatus').classList.toggle('studio-error',error);}
 function update(){const editing=controller?.editing===true,dirty=controller?.dirty?.()===true;$('studioEdit').textContent=editing?'수정 완료':'수정';$('studioEdit').disabled=busy||!allowed||!controller||(editing&&!dirty);$('studioCancel').hidden=controller?.alwaysEditing?!dirty:!editing;$('studioCancel').textContent='수정 취소';$('studioCancel').disabled=busy||!allowed;$('studioPreview').hidden=false;$('studioPreview').textContent=controller?.previewing?'편집 화면':'미리보기';$('studioAddNotice').hidden=view!=='notices';$('studioDeleteNotice').hidden=view!=='notices';$('studioAddNotice').disabled=busy||!allowed;$('studioDeleteNotice').disabled=busy||!allowed||!controller?.hasSelection?.();
  const order=view==='students'?['studioEdit','studioVersions','studioCancel','studioPreview','studioAddNotice','studioDeleteNotice']:view==='notices'?['studioEdit','studioCancel','studioAddNotice','studioDeleteNotice','studioPreview','studioVersions']:['studioEdit','studioCancel','studioPreview','studioVersions','studioAddNotice','studioDeleteNotice'];
- const toolbar=$('studioEdit').parentElement;for(const id of order){const button=$(id);if(button)toolbar.append(button);}toolbar.append($('studioReload'));
+ const toolbar=$('studioEdit').parentElement;
+ if(toolbar.dataset.order147!==order.join(' ')){
+  toolbar.dataset.order147=order.join(' ');
+  for(const id of order){const button=$(id);if(button)toolbar.append(button);}toolbar.append($('studioReload'));
+ }
  const custom=['classChat','team','help'].includes(view),privatePanel=custom||['classPicks','teachers','plans'].includes(view);
  $('studioVersions').hidden=!(view==='notices'||!Campus123.teacher&&['students','course','team','plans'].includes(view));
  $('studioPreview').hidden=privatePanel;
@@ -3655,14 +3665,14 @@ function create({make,isActive,owner}){
   status.textContent=loaded?'대화 '+messages.size+'개':'대화를 불러오는 중입니다.';
   });if(initial&&!position)historyScroll.toBottom();else if(view)historyScroll.restore(view);remember();
  }
- function subscribe(){if(query||!uid||!open)return;const version=epoch,owner=uid;query=App.db.ref('v2/inquiries/'+uid).orderByChild('timestamp').limitToLast(100);
+ function subscribe(){if(query||!uid||!open)return;const version=epoch,owner=uid;query=(App.directoryDB125||App.db).ref('v2/inquiries/'+uid).orderByChild('timestamp').limitToLast(100);
   listener=query.on('value',snap=>{if(version!==epoch||uid!==owner||!open||!isActive())return;const data=snap.val()||{},entries=Object.entries(data),first=ChatOrder.sorted(entries)[0],initial=!loaded;
    for(const key of liveKeys)if(!Object.hasOwn(data,key)&&(!first||ChatOrder.compare([key,messages.get(key)],first)>=0))messages.delete(key);
    entries.forEach(([id,item])=>messages.set(id,item));liveKeys=new Set(Object.keys(data));if(initial)older=entries.length===100;loaded=true;render({initial});
   },error=>{if(version===epoch&&status)SystemGuides.write(status,App.error(error),true);});
  }
  async function loadOlder(){if(busy||!uid||!messages.size)return;busy=true;const owner=uid,version=epoch,first=ChatOrder.sorted(messages.entries())[0];render();try{
-  const snap=await App.db.ref('v2/inquiries/'+uid).orderByChild('timestamp').endAt(ChatOrder.timestamp(first[1]),first[0]).limitToLast(101).once('value');if(owner!==uid||version!==epoch)return;
+  const snap=await (App.directoryDB125||App.db).ref('v2/inquiries/'+uid).orderByChild('timestamp').endAt(ChatOrder.timestamp(first[1]),first[0]).limitToLast(101).once('value');if(owner!==uid||version!==epoch)return;
   const entries=Object.entries(snap.val()||{}).filter(([id])=>id!==first[0]);entries.forEach(([id,item])=>messages.set(id,item));older=entries.length===100;busy=false;render();
  }catch(error){if(version===epoch)SystemGuides.write(status,App.error(error),true);}finally{if(version===epoch)busy=false;}}
  function attach(details,nextUid){
@@ -4054,16 +4064,25 @@ StudioAdmin.register('students',async ctx=>{
  function dirtyIds(){return Object.keys(edits).filter(uid=>M.canonical(edits[uid])!==baselines[uid]?.data);}
  function changed(){ctx.changed();renderList();}
  function label(student){const p=edits[student.uid]?.profile||student.profile;return p&&student.profile?.roomReset145&&!p.classNum?'학년·반 미설정 · '+p.studentNum+'번 '+p.name:p?`${p.grade||1}학년 ${p.classNum||'?'}반 ${p.studentNum||'?'}번 ${p.name||'이름 미등록'}`:'프로필 미등록';}
- const rowNodes=new Map();
+ const rowNodes=new Map(),collator147=new Intl.Collator('ko',{numeric:true});
  function renderList(){
   const position=scroll.capture(directory),focus=document.activeElement;
-  const query=search.value.trim().toLowerCase(),visible=students.filter(s=>(label(s)+' '+s.email).toLowerCase().includes(query)).sort((a,b)=>{const ap=edits[a.uid]?.profile||a.profile,bp=edits[b.uid]?.profile||b.profile;for(const key of ['grade','classNum','studentNum']){const av=ap?(Number(ap[key]||(key==='grade'?1:0))||Infinity):Infinity,bv=bp?(Number(bp[key]||(key==='grade'?1:0))||Infinity):Infinity;if(av!==bv)return av-bv;}return label(a).localeCompare(label(b),'ko',{numeric:true})||a.uid.localeCompare(b.uid);});
+  const query=search.value.trim().toLowerCase(),visible=students.filter(s=>(label(s)+' '+s.email).toLowerCase().includes(query)).sort((a,b)=>{const ap=edits[a.uid]?.profile||a.profile,bp=edits[b.uid]?.profile||b.profile;for(const key of ['grade','classNum','studentNum']){const av=ap?(Number(ap[key]||(key==='grade'?1:0))||Infinity):Infinity,bv=bp?(Number(bp[key]||(key==='grade'?1:0))||Infinity):Infinity;if(av!==bv)return av-bv;}return collator147.compare(label(a),label(b))||a.uid.localeCompare(b.uid);});
   const live=new Set(students.map(s=>s.uid));const total=rosterReady||live.size?live.size+'명':'확인 중';if(count.dataset.total!==total){count.dataset.total=total;count.textContent='모든 학생 정보 수: '+total;}for(const [uid,node]of rowNodes)if(!live.has(uid)){node.remove();rowNodes.delete(uid);}
-  const shown=new Set(visible.map(student=>student.uid));for(const [uid,node]of rowNodes)node.hidden=!shown.has(uid);list.querySelector('.student-list-empty')?.remove();let prior=null;
-   for(const student of visible){let row=rowNodes.get(student.uid);if(!row){row=make('div','student-row-wrap');row.dataset.viewKey=student.uid;const button=make('button','student-row'),check=make('input','student-delete-check');button.type='button';button.onclick=()=>{captureDetail();selected=student.uid;renderList();renderDetail();rememberView();ctx.changed();};check.type='checkbox';check.onchange=()=>{check.checked?deleteSelection.add(student.uid):deleteSelection.delete(student.uid);renderDeleteTools();ctx.changed();};const hit=make('label','student-delete-hit');hit.append(check);row.append(button,hit);rowNodes.set(student.uid,row);}
-    const button=row.querySelector('.student-row'),check=row.querySelector('.student-delete-check');row.hidden=false;button.setAttribute('aria-selected',String(selected===student.uid));check.closest('.student-delete-hit').hidden=!selectionMode;check.hidden=false;check.checked=deleteSelection.has(student.uid);check.disabled=deleting||!!student.linkedTeacher125;check.setAttribute('aria-label',label(student)+' 삭제 대상으로 선택');
-    const dirty=edits[student.uid]&&M.canonical(edits[student.uid])!==baselines[student.uid]?.data,signature=label(student)+'|'+student.email+'|'+Boolean(dirty);
-    if(button.dataset.signature!==signature){button.dataset.signature=signature;button.replaceChildren(make('span','',label(student)),make('span','studio-muted',student.email||'계정 정보 없음'));if(dirty)button.append(make('span','studio-muted','임시 수정 중'));}
+  const shown=new Set(visible.map(student=>student.uid));for(const [uid,node]of rowNodes)if(node.hidden===shown.has(uid))node.hidden=!node.hidden;list.querySelector('.student-list-empty')?.remove();let prior=null;
+   for(const student of visible){let row=rowNodes.get(student.uid);if(!row){row=make('div','student-row-wrap');row.dataset.viewKey=student.uid;const button=make('button','student-row'),check=make('input','student-delete-check');button.type='button';button.onclick=()=>{if(selected===student.uid)return;captureDetail();const old=rowNodes.get(selected);if(old){old.querySelector('.student-row').setAttribute('aria-selected','false');if(old.view147)old.view147.chosen=false;}selected=student.uid;button.setAttribute('aria-selected','true');row.view147.chosen=true;renderDetail();rememberSoon();ctx.changed();};check.type='checkbox';check.onchange=()=>{check.checked?deleteSelection.add(student.uid):deleteSelection.delete(student.uid);row.view147.checked=check.checked;renderDeleteTools();ctx.changed();};const hit=make('label','student-delete-hit');hit.append(check);row.append(button,hit);rowNodes.set(student.uid,row);}
+    const dirty=edits[student.uid]&&M.canonical(edits[student.uid])!==baselines[student.uid]?.data,name=label(student);
+    const chosen=selected===student.uid,checked=deleteSelection.has(student.uid),disabled=deleting||!!student.linkedTeacher125;
+    const prev=row.view147;
+    if(!prev||prev.chosen!==chosen||prev.mode!==selectionMode||prev.checked!==checked||prev.disabled!==disabled||prev.name!==name||prev.email!==student.email||prev.dirty!==dirty){
+     const button=row.querySelector('.student-row'),check=row.querySelector('.student-delete-check');
+     button.setAttribute('aria-selected',String(chosen));check.closest('.student-delete-hit').hidden=!selectionMode;
+     check.checked=checked;check.disabled=disabled;check.setAttribute('aria-label',name+' 삭제 대상으로 선택');
+     if(!prev||prev.name!==name||prev.email!==student.email||prev.dirty!==dirty){
+      button.replaceChildren(make('span','',name),make('span','studio-muted',student.email||'계정 정보 없음'));if(dirty)button.append(make('span','studio-muted','임시 수정 중'));
+     }
+     row.view147={chosen,mode:selectionMode,checked,disabled,name,email:student.email,dirty};
+    }
     const anchor=prior?prior.nextSibling:list.firstChild;if(anchor!==row)list.insertBefore(row,anchor);prior=row;
    }
   if(!visible.length)list.append(make('p','studio-muted student-list-empty',rosterReady?'표시할 학생이 없습니다.':'학생 목록을 연결하는 중입니다.'));
@@ -4079,7 +4098,19 @@ StudioAdmin.register('students',async ctx=>{
   const profile=make('div','student-profile-fields');profile.dataset.viewKey='profile';for(const [key,text,min,max]of [['grade','학년',1,3],['classNum','반',1,Campus123.limits['g'+data.profile.grade]||(+data.profile.grade===3?12:10)],['studentNum','번호',1,35],['name','이름']]){const row=make('label','',text),input=make('input');input.type=key==='name'?'text':'number';input.value=data.profile[key];input.disabled=!editing||deleting;if(min){input.min=min;input.max=max;}else input.maxLength=40;input.dataset.profileField=key;input.setAttribute('aria-label','학생 '+text);input.oninput=()=>{ensure().profile[key]=key==='grade'?Number(input.value):input.value;changed();if(key==='grade')renderDetail();};row.append(input);profile.append(row);}detail.append(profile);const chat=make('details','student-conversation');chat.dataset.section='conversation';chat.dataset.viewKey='conversation';chat.append(make('summary','','문의 대화 보기'));detail.append(chat);conversation.attach(chat,student.uid);
   const track=make('label','studio-notice-policy','과학 중점 과정'),check=make('input');check.type='checkbox';check.checked=data.selection.sciTrack;check.disabled=!editing||deleting;check.onchange=()=>{const next=E.toggleTrack(value().selection);if(!next.ok){App.toast(next.reason);check.checked=!check.checked;return;}ensure().selection=next.state;if(next.reason)App.toast(next.reason);Campus123.refreshCourses(detail,next.state,E,!editing||deleting);changed();};track.dataset.viewKey='track';track.prepend(check);detail.append(track);
   const analysis=E.analyze(data.selection),summary=make('p','student-selection-summary','선택한 교과 총 '+analysis.totals.total+'학점');summary.dataset.viewKey='selection-summary';detail.append(summary);
-  for(const semester of E.semesters){const sem=typeof semester==='string'?semester:semester.key;const box=make('details','student-semester');box.dataset.sem=sem;box.dataset.section=sem;box.open=open.includes(sem);const heading=make('summary','',sem.replace('-','학년 ')+'학기');heading.dataset.viewKey='semester:'+sem;box.append(heading);const grid=make('div','student-course-grid');for(const course of E.courses.filter(c=>c.sem===sem)){const row=make('label','student-course'),input=make('input'),description=make('span'),isSelected=data.selection.courses.includes(course.id);input.type='checkbox';input.checked=isSelected;input.disabled=!editing||deleting;row.dataset.viewKey='course:'+course.id;input.dataset.courseId=course.id;input.setAttribute('aria-label',sem+' '+course.name);input.onchange=()=>{const next=E.canToggle(value().selection,course.id);if(!next.ok){input.checked=value().selection.courses.includes(course.id);App.toast(next.reason);return;}ensure().selection=next.state;Campus123.refreshCourses(detail,next.state,E,!editing||deleting);changed();};description.append(make('b','',course.name),make('small','',course.cat+' · '+course.type+' · '+course.grade));row.append(input,description,make('em','',course.cred+'학점'));Campus123.decorate(row,input,course,data.selection,E);grid.append(row);}box.append(grid);detail.append(box);}
+  for(const semester of E.semesters){const sem=typeof semester==='string'?semester:semester.key;const box=make('details','student-semester');box.dataset.sem=sem;box.dataset.section=sem;box.open=open.includes(sem);const heading=make('summary','',sem.replace('-','학년 ')+'학기');heading.dataset.viewKey='semester:'+sem;box.append(heading);const grid=make('div','student-course-grid');
+    const populate=()=>{
+     if(grid.childElementCount||detail.dataset.uid!==student.uid||!detail.contains(box))return;
+     const data=value();
+     for(const course of E.courses.filter(c=>c.sem===sem)){const row=make('label','student-course'),input=make('input'),description=make('span'),isSelected=data.selection.courses.includes(course.id);input.type='checkbox';input.checked=isSelected;input.disabled=!editing||deleting;row.dataset.viewKey='course:'+course.id;input.dataset.courseId=course.id;input.setAttribute('aria-label',sem+' '+course.name);input.onchange=()=>{const next=E.canToggle(value().selection,course.id);if(!next.ok){input.checked=value().selection.courses.includes(course.id);App.toast(next.reason);return;}ensure().selection=next.state;Campus123.refreshCourses(detail,next.state,E,!editing||deleting);changed();};description.append(make('b','',course.name),make('small','',course.cat+' · '+course.type+' · '+course.grade));row.append(input,description,make('em','',course.cred+'학점'));Campus123.decorate(row,input,course,data.selection,E);grid.append(row);}
+    };
+    box.append(grid);detail.append(box);
+    if(box.open)populate();
+    else{
+     heading.addEventListener('click',populate,{once:true});
+     box.addEventListener('toggle',()=>{if(box.open)populate()});
+    }
+   }
   scroll.restore(detail,view.position);
  }
  let endDeleteWait120=null;function lock(value){if(value&&!endDeleteWait120)endDeleteWait120=StudioBusy120.begin();if(!value&&endDeleteWait120){endDeleteWait120();endDeleteWait120=null;}deleting=value;accounts.inert=value;deleteTools.querySelectorAll('button').forEach(button=>button.disabled=value);detail.inert=value;renderList();}
@@ -4099,13 +4130,20 @@ StudioAdmin.register('students',async ctx=>{
    if(!stopped){const next=StudioStudents.snapshot();students=next.students;const remaining=new Set(students.map(s=>s.uid));for(const uid of Object.keys(edits))if(!remaining.has(uid)){delete edits[uid];delete baselines[uid];}if(!remaining.has(selected))selected=students[0]?.uid||null;const count=job.deleted;job=null;selectionMode=false;deleteSelection.clear();renderDeleteTools();ctx.changed();renderList();renderDetail();ctx.status(count+'명의 계정과 학생 정보를 삭제했습니다.');}
   }catch(error){ctx.status('삭제 진행 상황을 확인하지 못했습니다. 서버의 남은 작업은 유지됩니다. '+error.message,true);}finally{lock(false);}
  }
- renderList();renderDetail();scroll.restore(directory,navigation.directory);const stopRoster=StudioStudents.watch(change=>{
-  if(stopped||!ctx.isActive())return;rosterReady=change.ready;if(change.error)ctx.status(change.error,true);
-  if(change.initial)students=change.students;else{const next=new Map(students.map(student=>[student.uid,student]));for(const uid of change.removed){next.delete(uid);delete edits[uid];delete baselines[uid];}for(const student of change.upserts){const uid=student.uid;if(edits[uid]&&M.canonical(edits[uid])===baselines[uid]?.data){delete edits[uid];delete baselines[uid];}next.set(uid,student);}students=[...next.values()];}
-  if(change.ready){const live=new Set(students.map(student=>student.uid));for(const uid of deleteSelection)if(!live.has(uid)||students.some(s=>s.uid===uid&&s.linkedTeacher125))deleteSelection.delete(uid);renderDeleteTools();for(const uid of Object.keys(edits))if(!live.has(uid)){delete edits[uid];delete baselines[uid];}}
+ const stopRoster=StudioStudents.watch(change=>{
+  if(stopped||!ctx.isActive())return;const wasReady=rosterReady;rosterReady=change.ready;if(change.error)ctx.status(change.error,true);
+  let refreshList=change.initial||wasReady!==change.ready||change.removed.length>0;
+  if(change.initial)students=change.students;else{const next=new Map(students.map(student=>[student.uid,student]));for(const uid of change.removed){next.delete(uid);delete edits[uid];delete baselines[uid];}for(const student of change.upserts){const uid=student.uid,old=next.get(uid);
+   if(!old||old.email!==student.email||old.linkedTeacher125!==student.linkedTeacher125||label(old)!==label(student)||old.profileHash!==student.profileHash)refreshList=true;
+   if(edits[uid]&&M.canonical(edits[uid])===baselines[uid]?.data){delete edits[uid];delete baselines[uid];}next.set(uid,student);}students=[...next.values()];}
+  if(change.ready&&refreshList){const live=new Map(students.map(student=>[student.uid,student]));for(const uid of deleteSelection)if(!live.has(uid)||live.get(uid).linkedTeacher125)deleteSelection.delete(uid);renderDeleteTools();for(const uid of Object.keys(edits))if(!live.has(uid)){delete edits[uid];delete baselines[uid];}}
   const oldSelected=selected;if(!students.some(student=>student.uid===selected)&&(change.ready||!selected||change.removed.includes(selected)))selected=students[0]?.uid||null;
-  renderList();if(oldSelected!==selected||!detail.querySelector('.student-account'))renderDetail();else if(change.upserts.some(student=>student.uid===selected))patchDetail();if(pendingDirectory&&change.ready){scroll.restore(directory,pendingDirectory);pendingDirectory=null;}rememberView();ctx.refresh?.();
- });if(job)setTimeout(()=>{if(ctx.isActive())resumeJob();},0);
+  if(refreshList||oldSelected!==selected)renderList();
+  if(change.initial||oldSelected!==selected||!detail.querySelector('.student-account'))renderDetail();else if(change.upserts.some(student=>student.uid===selected))patchDetail();if(change.initial||pendingDirectory&&change.ready){scroll.restore(directory,navigation.directory);if(change.ready)pendingDirectory=null;}
+  if(refreshList||oldSelected!==selected||change.upserts.some(s=>s.uid===selected)){rememberSoon();ctx.refresh?.();}
+ },result);
+ if(!detail.childElementCount){renderList();renderDetail();scroll.restore(directory,navigation.directory);}
+ if(job)setTimeout(()=>{if(ctx.isActive())resumeJob();},0);
  return{location141:()=>({item:selected||undefined}),showPreview(open){if(!open||!rosterReady)return;
  const before={profiles:{},selections:{}},after={profiles:{},selections:{}};
  for(const student of students){const uid=student.uid,prior=normalized(student),next=edits[uid]||prior;
@@ -5302,19 +5340,19 @@ window.Inbox130=(()=>{
    b=document.createElement('span');b.className='unread130';
    b.setAttribute('aria-hidden','true');target.insertBefore(b,target.querySelector('svg'));
   }
-  b.textContent=String(n);b.style.setProperty('--digits',String(String(n).length));
+  if(b.textContent!==String(n)){b.textContent=String(n);b.style.setProperty('--digits',String(String(n).length));}
  }
  function count(type,uid){
   return (items[type]?.[uid]||[]).filter(id=>!pending.has(type+'/'+uid+'/'+id)).length;
  }
  const total=type=>Object.keys(items[type]||{}).reduce((n,uid)=>n+count(type,uid),0);
  function row(button,type,uid){
-  button.dataset.inbox=type;button.dataset.room=uid;
+  if(button.dataset.inbox!==type)button.dataset.inbox=type;if(button.dataset.room!==uid)button.dataset.room=uid;
   const n=count(type,uid),name=button.querySelector('.user-name');
   if(name){
    badge(name,n);
    const label=name.firstChild?.textContent||'문의';
-   if(n)button.setAttribute('aria-label',label+', 읽지 않은 메시지 '+n+'개');else button.removeAttribute('aria-label');
+   const text=label+', 읽지 않은 메시지 '+n+'개';if(n&&button.getAttribute('aria-label')!==text)button.setAttribute('aria-label',text);else if(!n&&button.hasAttribute('aria-label'))button.removeAttribute('aria-label');
   }
  }
  function paint(){
@@ -5617,25 +5655,63 @@ function sortRoom130([uid,r]){
  const match=name.match(/^(\d+)학년\s*(\d+)반(?:\s*(\d+)번)?/)||name.match(/^(\d)(\d{2})(\d{2})\s/);
  return [Number(r.grade||match?.[1])||999,Number(r.classNum||match?.[2])||999,index,Number(r.number||match?.[3])||999,name,uid];
 }
+const roomCollator147=new Intl.Collator('ko',{numeric:true});
 function compareRoom130(a,b){
- const x=sortRoom130(a),y=sortRoom130(b);
- return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]||x[3]-y[3]||x[4].localeCompare(y[4],'ko',{numeric:true})||x[5].localeCompare(y[5]);
+ const x=a.rank,y=b.rank;
+ return x[0]-y[0]||x[1]-y[1]||x[2]-y[2]||x[3]-y[3]||roomCollator147.compare(x[4],y[4])||x[5].localeCompare(y[5]);
+}
+function roomPreview147(room){
+ return room.lastText||({image:'(사진)',video:'(동영상)',file:'(파일)'}[room.lastMediaType]||(Campus123.teacher?'대화 시작하기':'(새 문의)'));
 }
 function renderRooms(){
- const term=$('roomSearch').value.trim().toLocaleLowerCase('ko');
- const list=[...Object.entries(rooms),...Object.entries(helpRooms124).map(([id,r])=>[id,{...r,privateHelp124:true}])]
-  .filter(([,room])=>room&&room.deleted!==true&&String(room.name||'익명 문의').toLocaleLowerCase('ko').includes(term)).sort(compareRoom130);
- const fragment=document.createDocumentFragment();
- for(const [uid,room] of list){
-  const help=!!room.privateHelp124;
-  const button=textNode('button','user-item'+(help===private126&&uid===currentUid?' active':''),'');button.type='button';
-  button.append(textNode('span','user-name',room.name||'익명 문의'),textNode('span','user-preview',room.lastText||({image:'(사진)',video:'(동영상)',file:'(파일)'}[room.lastMediaType]||(Campus123.teacher?'대화 시작하기':'(새 문의)'))));
-  Inbox130.row(button,help?'help':'student',uid);
-  button.addEventListener('click',()=>openRoom(uid,help));fragment.append(button);
+ const term=$('roomSearch').value.trim().toLocaleLowerCase('ko'),container=$('roomList');
+ const list=[];
+ for(const [group,help] of [[rooms,false],[helpRooms124,true]]){
+  for(const [uid,room] of Object.entries(group)){
+   if(!room||room.deleted===true)continue;
+   const name=String(room.name||'익명 문의');
+   if(term&&!name.toLocaleLowerCase('ko').includes(term))continue;
+   const rank=sortRoom130([uid,help?{...room,privateHelp124:true}:room]);
+   list.push({uid,room,help,name,rank});
+  }
  }
- if(!list.length)fragment.append(textNode('p','list-empty',term?'불러온 문의 중 검색 결과가 없습니다.':Campus123.teacher?'이 반에 등록된 학생이 없습니다.':'아직 접수된 문의가 없습니다.'));
- $('roomList').replaceChildren(fragment);
+ if(!list.length){
+  container.replaceChildren(textNode('p','list-empty',term?'불러온 문의 중 검색 결과가 없습니다.':Campus123.teacher?'이 반에 등록된 학생이 없습니다.':'아직 접수된 문의가 없습니다.'));return;
+ }
+ list.sort(compareRoom130);
+ // Index only live nodes. Signing out and closing a teacher view leave no detached room cache.
+ const available=new Map();
+ for(const el of [...container.children]){
+  if(el.roomKey147)available.set(el.roomKey147,el);
+  else el.remove();
+ }
+ const empty=!available.size,fragment=empty?document.createDocumentFragment():null;
+ let cursor=container.firstChild;
+ for(const {uid,room,help,name} of list){
+  const type=help?'help':'student',id=type+'/'+uid,text=roomPreview147(room);
+  let button=available.get(id);
+  if(!button){
+   button=textNode('button','user-item','');button.type='button';button.roomKey147=id;
+   button.sender147=textNode('span','user-name',name);button.preview147=textNode('span','user-preview',text);
+   button.append(button.sender147,button.preview147);
+   Inbox130.row(button,type,uid);
+   button.addEventListener('click',()=>openRoom(uid,help));
+  }else{
+   available.delete(id);
+   if(button.sender147.firstChild?.textContent!==name){
+    button.sender147.textContent=name;Inbox130.row(button,type,uid);
+   }
+   if(button.preview147.textContent!==text)button.preview147.textContent=text;
+  }
+  button.classList.toggle('active',help===private126&&uid===currentUid);
+  if(empty)fragment.append(button);
+  else if(cursor!==button)container.insertBefore(button,cursor);
+  else cursor=cursor.nextSibling;
+ }
+ for(const el of available.values())el.remove();
+ if(empty)container.append(fragment);
 }
+
 window.addEventListener('chat132',({detail:r})=>{
  if(!r?.message||!Campus123.staff||Campus123.staff.uid!==sdk.auth.currentUser?.uid)return;
  const {uid,help,id,message}=r;
@@ -5644,7 +5720,10 @@ window.addEventListener('chat132',({detail:r})=>{
  if($('workspace').hidden)return;
  const record=(help?helpRooms124:rooms)[uid];
  if(record&&Number(record.updatedAt||0)<=message.timestamp){
-  record.lastText=message.text.slice(0,300);record.updatedAt=message.timestamp;renderRooms();
+  record.lastText=message.text.slice(0,300);record.updatedAt=message.timestamp;
+  const row=$('roomList').querySelector('[data-inbox="'+(help?'help':'student')+'"][data-room="'+CSS.escape(uid)+'"]');
+  if(row){const preview=row.querySelector('.user-preview'),text=roomPreview147(record);if(preview.textContent!==text)preview.textContent=text;}
+  else renderRooms();
  }else if(!record&&help)refreshHelp124();
  if(uid!==currentUid||help!==private126||messages.has(id))return;
  if(roomLoaded)replyText131.touch();
@@ -5696,7 +5775,7 @@ function renderMessages(options={}){
 }
 function watchRoomContact(uid,epoch){
  $('roomAccount').textContent='계정 확인 중';
- contactRef=sdk.db.ref('v2/inquiryContacts/'+uid);
+ contactRef=(sdk.directoryDB125||sdk.db).ref('v2/inquiryContacts/'+uid);
  contactRef.on('value',snapshot=>{
   if(epoch!==roomEpoch||uid!==currentUid)return;
   const contact=snapshot.val();
@@ -5726,8 +5805,8 @@ function openRoom(uid,help=false){
  if(scoped){
   readRoom126();poll126=setInterval(readRoom126,15000+Math.random()*1500);return;
  }
- watchRoomContact(uid,epoch);messageQuery=sdk.db.ref('v2/inquiries/'+uid).orderByChild('timestamp').limitToLast(100);messageQuery.on('value',snap=>{if(epoch!==roomEpoch||uid!==currentUid)return;const data=snap.val()||{},newKeys=Object.keys(data).sort(),initial=!roomLoaded,incomingIds=initial?[]:newKeys.filter(key=>!messages.has(key)&&data[key]?.role==='user');const min=ChatOrder.sorted(Object.entries(data))[0];liveKeys.forEach(key=>{if(!Object.hasOwn(data,key)&&(!min||ChatOrder.compare([key,messages.get(key)],min)>=0))messages.delete(key);});Object.entries(data).forEach(([key,value])=>messages.set(key,value));liveKeys=new Set(newKeys);hasOlder=newKeys.length===100&&messages.size<=100?true:hasOlder;SystemGuides.write($('roomStatus'),'최근 대화 '+messages.size+'개');renderMessages({initial,incomingIds});roomLoaded=true;},error=>{if(epoch===roomEpoch)SystemGuides.write($('roomStatus'),friendly(error),true);});}
-async function loadOlder(){if(!currentUid||loadingOlder||!messages.size)return;const uid=currentUid,epoch=roomEpoch,oldest=ChatOrder.sorted(messages.entries())[0];loadingOlder=true;renderMessages();try{const snap=await sdk.db.ref('v2/inquiries/'+uid).orderByChild('timestamp').endAt(ChatOrder.timestamp(oldest[1]),oldest[0]).limitToLast(101).once('value');if(epoch!==roomEpoch)return;const entries=Object.entries(snap.val()||{}).filter(([id])=>id!==oldest[0]);entries.forEach(([id,msg])=>messages.set(id,msg));hasOlder=entries.length===100;}catch(error){if(epoch===roomEpoch)SystemGuides.write($('roomStatus'),friendly(error),true);}finally{if(epoch===roomEpoch){loadingOlder=false;renderMessages();}}}
+ watchRoomContact(uid,epoch);messageQuery=(sdk.directoryDB125||sdk.db).ref('v2/inquiries/'+uid).orderByChild('timestamp').limitToLast(100);messageQuery.on('value',snap=>{if(epoch!==roomEpoch||uid!==currentUid)return;const data=snap.val()||{},newKeys=Object.keys(data).sort(),initial=!roomLoaded,incomingIds=initial?[]:newKeys.filter(key=>!messages.has(key)&&data[key]?.role==='user');const min=ChatOrder.sorted(Object.entries(data))[0];liveKeys.forEach(key=>{if(!Object.hasOwn(data,key)&&(!min||ChatOrder.compare([key,messages.get(key)],min)>=0))messages.delete(key);});Object.entries(data).forEach(([key,value])=>messages.set(key,value));liveKeys=new Set(newKeys);hasOlder=newKeys.length===100&&messages.size<=100?true:hasOlder;SystemGuides.write($('roomStatus'),'최근 대화 '+messages.size+'개');renderMessages({initial,incomingIds});roomLoaded=true;},error=>{if(epoch===roomEpoch)SystemGuides.write($('roomStatus'),friendly(error),true);});}
+async function loadOlder(){if(!currentUid||loadingOlder||!messages.size)return;const uid=currentUid,epoch=roomEpoch,oldest=ChatOrder.sorted(messages.entries())[0];loadingOlder=true;renderMessages();try{const snap=await (sdk.directoryDB125||sdk.db).ref('v2/inquiries/'+uid).orderByChild('timestamp').endAt(ChatOrder.timestamp(oldest[1]),oldest[0]).limitToLast(101).once('value');if(epoch!==roomEpoch)return;const entries=Object.entries(snap.val()||{}).filter(([id])=>id!==oldest[0]);entries.forEach(([id,msg])=>messages.set(id,msg));hasOlder=entries.length===100;}catch(error){if(epoch===roomEpoch)SystemGuides.write($('roomStatus'),friendly(error),true);}finally{if(epoch===roomEpoch){loadingOlder=false;renderMessages();}}}
 function renderPreview(){previewUrls.forEach(url=>URL.revokeObjectURL(url));previewUrls=[];$('previews').replaceChildren();$('previews').hidden=!files.length;files.forEach((file,index)=>{const wrap=document.createElement('div');wrap.className='preview preview-img-wrap';wrap.append(Media120.preview(file,previewUrls));const remove=textNode('button','preview-del','×');remove.type='button';remove.setAttribute('aria-label',file.name+' 첨부 취소');CourseFeedback.gate(remove,sending,CourseFeedback.sendingText);remove.addEventListener('click',()=>{if(sending)return;files.splice(index,1);pending=null;renderPreview();});wrap.append(remove);$('previews').append(wrap);});}
 $('images').addEventListener('change',event=>{if(sending||!canAttachImages())return;const additions=Array.from(event.target.files||[]);event.target.value='';const next=[...files,...additions];if(!Media120.valid(next)){SystemGuides.write($('sendError'),Media120.hint,true);return;}files=next;pending=null;SystemGuides.write($('sendError'),'');renderPreview();$('reply').focus();});
 $('reply').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();$('composer').requestSubmit();}});
@@ -5783,6 +5862,7 @@ async function authChanged(user){
  SystemGuides.write($('gateInfo'),'작업 공간 권한을 확인하고 있습니다.');
  try{
   if(user.isAnonymous){$('gateInfo').textContent='관리자 또는 선생님 계정으로 로그인해 주세요.';$('loginForm').hidden=false;$('googleLogin').hidden=false;return;}
+  const claims147=user.getIdTokenResult().catch(()=>null);
   const staff=await Campus123.access126();
   if(epoch!==authEpoch)return;
   if(staff.role==='guest'){await Campus123.guest(staff,user);return;}
@@ -5790,7 +5870,7 @@ async function authChanged(user){
   Campus123.setup(staff);
   Inbox130.start(staff);
   if(staff.role==='teacher'){$('gate').hidden=true;StudioAdmin.start(user);return;}
-  const token=await user.getIdTokenResult();if(epoch!==authEpoch)return;
+  const token=(await claims147)||await user.getIdTokenResult();if(epoch!==authEpoch)return;
   fullAdmin=token.claims.admin===true;
   const rolePath='private/reportAdmins/'+user.uid;
   $('deleteRoom').hidden=!fullAdmin;
@@ -5808,7 +5888,7 @@ async function authChanged(user){
    if(connectionRef)connectionRef.off();
    roomRef=db.ref('v2/inquiries');connectionRef=db.ref('.info/connected');
    let queued=false,loaded=false;
-   const nextRooms=Object.create(null);
+   const nextRooms=Object.create(null),profileReads147=new Map();
    const fail=error=>{if(alive())SystemGuides.write($('listStatus'),friendly(error),true);};
    const paint=()=>{
     if(!loaded||queued)return;
@@ -5823,17 +5903,35 @@ async function authChanged(user){
    };
    const update=snap=>{
     if(!alive())return;
-    const uid=snap.key,items=ChatOrder.sorted(Object.entries(snap.val()||{}).filter(([,m])=>m&&typeof m==='object'));
-    const last=items[items.length-1]?.[1],student=items.filter(([,m])=>m.role==='user').pop()?.[1];
-    if(!last||!student&&!items.some(([,m])=>m.role==='teacher'))delete nextRooms[uid];
+    const uid=snap.key,data=snap.val()||{};
+    let newest=null,sender=null,teacher=false;
+    for(const id in data){
+     if(!Object.hasOwn(data,id))continue;
+     const msg=data[id];if(!msg||typeof msg!=='object')continue;
+     const row=[id,msg];
+     if(!newest||ChatOrder.compare(row,newest)>0)newest=row;
+     if(msg.role==='user'&&(!sender||ChatOrder.compare(row,sender)>0))sender=row;
+     if(msg.role==='teacher')teacher=true;
+    }
+    const last=newest?.[1],student=sender?.[1];
+    if(!last||!student&&!teacher)delete nextRooms[uid];
     else{
      const old=nextRooms[uid],room={name:studentDisplayName(student?.senderName||old?.name),lastText:last.text?.trim()?last.text.slice(0,300):CourseMedia119.summary(last.images),updatedAt:Number(last.timestamp)||0};
      nextRooms[uid]=room;
-     if(!student&&!old?.name)db.ref('v2/profiles/'+uid).once('value').then(s=>{
-      if(!alive()||nextRooms[uid]!==room)return;
-      const p=s.val();
-      if(p?.name){room.name=p.roomReset145?p.name+' (학년·반 미설정)':p.grade+'학년 '+p.classNum+'반 '+p.studentNum+'번 '+p.name;paint();}
-     }).catch(()=>{});
+     if(!student&&(!old?.name||profileReads147.has(uid))){
+      let task=profileReads147.get(uid);
+      if(!task){
+       task=db.ref('v2/profiles/'+uid).once('value');
+       profileReads147.set(uid,task);
+       const clear=()=>{if(profileReads147.get(uid)===task)profileReads147.delete(uid)};
+       task.then(clear,clear);
+      }
+      task.then(s=>{
+       if(!alive()||nextRooms[uid]!==room)return;
+       const p=s.val();
+       if(p?.name){room.name=p.roomReset145?p.name+' (학년·반 미설정)':p.grade+'학년 '+p.classNum+'반 '+p.studentNum+'번 '+p.name;paint();}
+      }).catch(()=>{});
+     }
     }
     if(loaded)Inbox130.queue(350);
     paint();
